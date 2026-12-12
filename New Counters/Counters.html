@@ -125,33 +125,42 @@ button, .home-btn {
     }
 }
 
-/* PLATE (holds counters, drag it anywhere) */
-#plate {
+/* BOWL (pile of counters, drag it anywhere) */
+#bowl {
     position: absolute;
     left: 0;
     top: 0;
     width: calc(var(--cell) * 6.2);
-    height: calc(var(--cell) * 3.4);
-    border: 4px solid #b9b9b9;
-    border-radius: calc(var(--cell) * 1.4);
-    background: radial-gradient(circle at 50% 40%, #ffffff 0%, #eeeeee 100%);
-    box-shadow: 0 8px 18px rgba(0,0,0,0.25), inset 0 0 0 5px #f7f7f7, inset 0 0 12px rgba(0,0,0,0.12);
+    height: calc(var(--cell) * 3.6);
     z-index: 60;
     cursor: grab;
 }
-#plateAdd {
+#bowlBack {
     position: absolute;
-    right: -10px;
-    top: -10px;
-    width: 30px;
-    height: 30px;
-    padding: 0;
+    left: 0;
+    top: calc(var(--cell) * 1.3);
+    width: 100%;
+    height: calc(var(--cell) * 0.7);
     border-radius: 50%;
-    font-size: 20px;
-    line-height: 30px;
-    text-align: center;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-    z-index: 1;
+    background: #4a3720;
+    border: 3px solid #9a7440;
+    z-index: 0;
+}
+#bowlBody {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: calc(var(--cell) * 1.6);
+    border: 3px solid #9a7440;
+    border-top: 5px solid #f3dcae;
+    border-radius: 0 0 calc(var(--cell) * 3.1) calc(var(--cell) * 3.1) / 0 0 calc(var(--cell) * 2) calc(var(--cell) * 2);
+    background: linear-gradient(#ebcf98, #c99a55);
+    box-shadow: 0 8px 14px rgba(0,0,0,0.28), inset 0 -8px 14px rgba(0,0,0,0.15);
+    z-index: 10;
+}
+.pile {
+    cursor: pointer;
 }
 
 /* COUNTERS */
@@ -164,7 +173,6 @@ button, .home-btn {
     border-radius: 8px;
 }
 #board .counter { z-index: 50; }
-#plate .counter { z-index: 5; }
 body > .counter { z-index: 100; }
 </style>
 </head>
@@ -185,8 +193,9 @@ body > .counter { z-index: 100; }
     <div id="rotateHandle">⟳</div>
 </div>
 
-<div id="plate">
-    <button id="plateAdd">+</button>
+<div id="bowl">
+    <div id="bowlBack"></div>
+    <div id="bowlBody"></div>
 </div>
 
 <script>
@@ -294,15 +303,14 @@ const board = document.getElementById("board");
 const header = document.getElementById("boardHeader");
 const rotateHandle = document.getElementById("rotateHandle");
 const toolbar = document.getElementById("toolbar");
-const plate = document.getElementById("plate");
-const plateAdd = document.getElementById("plateAdd");
+const bowl = document.getElementById("bowl");
 
 let boardX = innerWidth / 2;
 let boardY = innerHeight / 2;
 let rotation = 0;
 let cell = 40;
-let plateX = 0;
-let plateY = 0;
+let bowlX = 0;
+let bowlY = 0;
 
 function updateBoard() {
     board.style.left = boardX + "px";
@@ -310,14 +318,14 @@ function updateBoard() {
     board.style.transform = `translate(-50%,-50%) rotate(${rotation}deg)`;
 }
 
-function updatePlate() {
-    plate.style.left = plateX + "px";
-    plate.style.top = plateY + "px";
+function updateBowl() {
+    bowl.style.left = bowlX + "px";
+    bowl.style.top = bowlY + "px";
 }
 
-function clampPlate() {
-    plateX = Math.min(Math.max(plateX, 0), Math.max(0, innerWidth - plate.offsetWidth));
-    plateY = Math.min(Math.max(plateY, 0), Math.max(0, innerHeight - plate.offsetHeight));
+function clampBowl() {
+    bowlX = Math.min(Math.max(bowlX, 0), Math.max(0, innerWidth - bowl.offsetWidth));
+    bowlY = Math.min(Math.max(bowlY, 0), Math.max(0, innerHeight - bowl.offsetHeight));
 }
 
 function computeCell() {
@@ -338,7 +346,6 @@ function applyLayout() {
     if (newCell !== cell) {
         const k = newCell / cell;
         scaleChildren(board, k);
-        scaleChildren(plate, k);
         cell = newCell;
         document.body.style.setProperty("--cell", cell + "px");
         document.body.style.setProperty("--counter", (cell - 4) + "px");
@@ -346,8 +353,8 @@ function applyLayout() {
     boardX = Math.min(Math.max(boardX, 0), innerWidth);
     boardY = Math.min(Math.max(boardY, 0), innerHeight);
     updateBoard();
-    clampPlate();
-    updatePlate();
+    clampBowl();
+    updateBowl();
 }
 
 document.body.style.setProperty("--cell", cell + "px");
@@ -406,74 +413,77 @@ window.addEventListener("pointermove", e => {
 window.addEventListener("pointerup", () => rotating = false);
 window.addEventListener("pointercancel", () => rotating = false);
 
-/* ---------- PLATE (drag anywhere) ---------- */
-let plateMoving = false;
-let plateOffX = 0;
-let plateOffY = 0;
+/* ---------- BOWL (drag anywhere) ---------- */
+let bowlMoving = false;
+let bowlOffX = 0;
+let bowlOffY = 0;
 
-plate.addEventListener("pointerdown", e => {
+bowl.addEventListener("pointerdown", e => {
     e.preventDefault();
-    plateMoving = true;
-    plateOffX = e.clientX - plateX;
-    plateOffY = e.clientY - plateY;
-    plate.style.cursor = "grabbing";
+    bowlMoving = true;
+    bowlOffX = e.clientX - bowlX;
+    bowlOffY = e.clientY - bowlY;
+    bowl.style.cursor = "grabbing";
 });
 
 window.addEventListener("pointermove", e => {
-    if (!plateMoving) return;
-    plateX = e.clientX - plateOffX;
-    plateY = e.clientY - plateOffY;
-    clampPlate();
-    updatePlate();
+    if (!bowlMoving) return;
+    bowlX = e.clientX - bowlOffX;
+    bowlY = e.clientY - bowlOffY;
+    clampBowl();
+    updateBowl();
 });
 
-function endPlateMove() {
-    plateMoving = false;
-    plate.style.cursor = "grab";
+function endBowlMove() {
+    bowlMoving = false;
+    bowl.style.cursor = "grab";
 }
-window.addEventListener("pointerup", endPlateMove);
-window.addEventListener("pointercancel", endPlateMove);
+window.addEventListener("pointerup", endBowlMove);
+window.addEventListener("pointercancel", endBowlMove);
 
 /* ---------- COUNTERS ---------- */
 function counterSize() { return cell - 4; }
 
-/* 10 neat slots (2 rows x 5) inside the plate */
-function slotPos(i) {
-    const size = counterSize();
-    const pitch = cell * 1.1;
-    const x0 = (plate.clientWidth - (4 * pitch + size)) / 2;
-    const y0 = (plate.clientHeight - (pitch + size)) / 2;
-    return { x: x0 + (i % 5) * pitch, y: y0 + Math.floor(i / 5) * pitch };
-}
-
-function addToPlate() {
-    const size = counterSize();
-    const taken = [...plate.querySelectorAll(".counter")].map(c => ({
-        x: parseFloat(c.style.left), y: parseFloat(c.style.top)
-    }));
-    for (let i = 0; i < 10; i++) {
-        const p = slotPos(i);
-        if (!taken.some(t => Math.hypot(t.x - p.x, t.y - p.y) < size * 0.6)) {
-            createCounter(p.x, p.y, plate);
-            return;
+/* The pile inside the bowl: stacked, overlapping, slightly tilted.
+   Positions are in cell units so the pile scales with the screen. */
+(function buildPile() {
+    const rows = [
+        { y: 1.15, n: 6 },
+        { y: 0.80, n: 5 },
+        { y: 0.45, n: 4 },
+        { y: 0.10, n: 3 }
+    ];
+    const pitch = 0.85, half = 0.45, mid = 3.1;
+    rows.forEach((row, ri) => {
+        for (let i = 0; i < row.n; i++) {
+            const cx = mid + (i - (row.n - 1) / 2) * pitch + (Math.random() - 0.5) * 0.1;
+            const cy = row.y + (Math.random() - 0.5) * 0.08;
+            const p = document.createElement("div");
+            p.className = "counter pile";
+            p.style.left = `calc(var(--cell) * ${(cx - half).toFixed(3)})`;
+            p.style.top = `calc(var(--cell) * ${cy.toFixed(3)})`;
+            p.style.transform = `rotate(${(Math.random() * 28 - 14).toFixed(1)}deg)`;
+            p.style.zIndex = 4 - ri;
+            // taking one from the pile makes a new counter; the pile stays full
+            p.addEventListener("pointerdown", e => {
+                e.preventDefault();
+                e.stopPropagation();
+                const c = createCounter(e.clientX - counterSize() / 2, e.clientY - counterSize() / 2);
+                c.begin(e);
+            });
+            bowl.appendChild(p);
         }
-    }
-    // plate is full: drop it at a random spot on the plate
-    const rx = Math.random() * (plate.clientWidth - size);
-    const ry = Math.random() * (plate.clientHeight - size);
-    createCounter(rx, ry, plate);
-}
+    });
+})();
 
-plateAdd.addEventListener("pointerdown", e => e.stopPropagation());
-plateAdd.addEventListener("click", addToPlate);
-
-function createCounter(x, y, parent) {
+function createCounter(x, y) {
     const c = document.createElement("div");
     c.className = "counter";
     c.style.left = x + "px";
     c.style.top = y + "px";
-    (parent || document.body).appendChild(c);
-    makeDraggable(c);
+    document.body.appendChild(c);
+    c.begin = makeDraggable(c);
+    return c;
 }
 
 /* DRAG + DOUBLE TAP DELETE */
@@ -484,9 +494,9 @@ function makeDraggable(el) {
     let offY = 0;
     let lastTap = 0;
 
-    el.addEventListener("pointerdown", e => {
+    function begin(e) {
         e.preventDefault();
-        e.stopPropagation(); // don't move the plate when grabbing a counter
+        e.stopPropagation();
         dragging = true;
         moved = false;
 
@@ -502,7 +512,8 @@ function makeDraggable(el) {
         const r2 = el.getBoundingClientRect();
         offX = e.clientX - r2.left;
         offY = e.clientY - r2.top;
-    });
+    }
+    el.addEventListener("pointerdown", begin);
 
     window.addEventListener("pointermove", e => {
         if (!dragging) return;
@@ -527,27 +538,20 @@ function makeDraggable(el) {
     }
     window.addEventListener("pointerup", release);
     window.addEventListener("pointercancel", release);
+    return begin;
 }
 
-/* ATTACH: plate first (it sits on top), then board (snaps to grid) */
+/* ATTACH: dropping on the bowl puts the counter back; on the board it snaps to the grid */
 function attach(el) {
     const size = counterSize();
     const r = el.getBoundingClientRect();
     const px = r.left + r.width / 2;
     const py = r.top + r.height / 2;
 
-    // --- plate ---
-    const pr = plate.getBoundingClientRect();
-    const plx = px - (pr.left + plate.clientLeft);
-    const ply = py - (pr.top + plate.clientTop);
-    if (plx > 0 && plx < plate.clientWidth && ply > 0 && ply < plate.clientHeight) {
-        let sx = plx - size / 2;
-        let sy = ply - size / 2;
-        sx = Math.min(Math.max(sx, 0), plate.clientWidth - size);
-        sy = Math.min(Math.max(sy, 0), plate.clientHeight - size);
-        plate.appendChild(el);
-        el.style.left = sx + "px";
-        el.style.top = sy + "px";
+    // --- bowl (sits on top) ---
+    const bw = bowl.getBoundingClientRect();
+    if (px > bw.left && px < bw.right && py > bw.top + cell * 0.3 && py < bw.bottom) {
+        el.remove();
         return;
     }
 
@@ -575,18 +579,14 @@ function attach(el) {
     }
 }
 
-/* START: put the plate under the board and fill it with 10 counters */
+/* START: put the bowl under the board */
 (function init() {
     const br = board.getBoundingClientRect();
-    const maxY = toolbar.getBoundingClientRect().top - plate.offsetHeight - 8;
-    plateX = (innerWidth - plate.offsetWidth) / 2;
-    plateY = Math.min(br.bottom + 24, maxY);
-    clampPlate();
-    updatePlate();
-    for (let i = 0; i < 10; i++) {
-        const p = slotPos(i);
-        createCounter(p.x, p.y, plate);
-    }
+    const maxY = toolbar.getBoundingClientRect().top - bowl.offsetHeight - 8;
+    bowlX = (innerWidth - bowl.offsetWidth) / 2;
+    bowlY = Math.min(br.bottom + 24, maxY);
+    clampBowl();
+    updateBowl();
 })();
 </script>
 </body>
