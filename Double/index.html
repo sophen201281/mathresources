@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="km">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -8,58 +8,51 @@
   :root{
     --ink: #2e2138;
     --dusk-1: #241733;
-    --dusk-2: #150d21;
     --wing: #a68bc2;
     --wing-dark: #7a5f9c;
     --body: #2e2138;
     --gold: #e0a856;
     --gold-soft: #f0c98a;
+    --s: 400px; /* field size, kept in sync by JS */
+    --dot: clamp(26px, calc(var(--s) * 0.085), 44px);
+    --hit: max(48px, var(--dot));
   }
 
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
   html, body {
     height: 100%;
     margin: 0;
     background: #ffffff;
-    font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Noto Serif Khmer', 'Khmer OS', serif;
     color: var(--ink);
     overflow: hidden;
+    overscroll-behavior: none;
     -webkit-user-select: none;
     user-select: none;
+    -webkit-touch-callout: none;
     touch-action: none;
   }
 
   .stage {
     position: relative;
     width: 100%;
-    height: 100%;
-    min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
-    gap: 0.5rem;
-  }
-
-  .top-content {
-    width: 100%;
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 0.4rem;
+    gap: 0.75rem;
+    padding:
+      calc(max(0.8rem, env(safe-area-inset-top)) + 2.6rem)
+      max(1rem, env(safe-area-inset-right))
+      max(1rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
   }
 
   .heading {
-    text-align: center;
-    letter-spacing: 0.04em;
-    width: 100%;
-    padding: 0 1rem;
     flex: 0 0 auto;
+    text-align: center;
   }
 
   .eyebrow {
@@ -70,37 +63,37 @@
     text-transform: uppercase;
     color: var(--wing-dark);
     opacity: 0.85;
-    margin-bottom: 0.4rem;
   }
 
-  h1 {
-    margin: 0;
-    font-weight: 400;
-    font-size: clamp(1.3rem, 3.4vw, 2rem);
-    font-style: italic;
-    color: var(--ink);
-  }
-
-  .sub {
-    margin-top: 0.5rem;
-    font-size: 0.82rem;
-    color: #7a6a8c;
-    font-style: normal;
+  /* The wrap takes whatever space is left; the field is the largest square that fits it. */
+  .field-wrap {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    container-type: size;
   }
 
   .field {
     position: relative;
-    flex: 1 1 auto;
-    width: min(92vw, 620px);
-    max-width: 100%;
-    height: auto;
+    width: min(92vw, 620px);          /* fallback */
+    width: min(100cqw, 100cqh, 680px);
     aspect-ratio: 1 / 1;
-    max-height: 100%;
-    min-height: 0;
-    margin: 0 auto;
+    flex: none;
+    touch-action: none;
   }
 
-  svg { position: absolute; inset: 0; overflow: visible; }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
 
   .axis {
     stroke: var(--wing-dark);
@@ -116,91 +109,10 @@
     transition: filter 0.25s ease;
   }
 
-  .wing-inner {
-    fill: var(--dusk-1);
-    opacity: 0.35;
-  }
-
-  .field.holding .wing {
-    filter: brightness(1.12);
-  }
-
-  .body-shape {
-    fill: var(--body);
-  }
-
-  .antenna {
-    stroke: var(--body);
-    stroke-width: 2.5;
-    fill: none;
-    stroke-linecap: round;
-  }
-
-  .spot {
-    position: absolute;
-    width: 34px;
-    height: 34px;
-    margin-left: -17px;
-    margin-top: -17px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 32% 30%, var(--gold-soft), var(--gold) 65%, #b3782f 100%);
-    box-shadow: 0 3px 10px rgba(0,0,0,0.45), 0 0 0 2px rgba(240,201,138,0.25);
-    cursor: grab;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: none;
-  }
-
-  .spot.pop-in {
-    animation: popIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .mirror-spot.pop-in {
-    animation: popIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.06s backwards;
-  }
-
-  @keyframes popIn {
-    0%   { transform: scale(0) translateY(8px); opacity: 0; }
-    65%  { transform: scale(1.18) translateY(-3px); opacity: 1; }
-    100% { transform: scale(1) translateY(0); opacity: 1; }
-  }
-
-  .release-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.55rem 1.3rem;
-    border-radius: 999px;
-    border: 1px solid rgba(122, 95, 156, 0.4);
-    background: linear-gradient(180deg, rgba(224,168,86,0.16), rgba(224,168,86,0.04));
-    color: #6b4a1e;
-    font-family: inherit;
-    font-size: 0.82rem;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    backdrop-filter: blur(2px);
-    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
-    white-space: nowrap;
-  }
-
-  .release-btn:hover {
-    background: linear-gradient(180deg, rgba(224,168,86,0.26), rgba(224,168,86,0.08));
-    border-color: rgba(122, 95, 156, 0.65);
-  }
-
-  .release-btn:active {
-    transform: scale(0.96);
-  }
-
-  .release-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 32% 30%, var(--gold-soft), var(--gold) 70%);
-    flex-shrink: 0;
-  }
+  .wing-inner { fill: var(--dusk-1); opacity: 0.35; }
+  .field.holding .wing { filter: brightness(1.12); }
+  .body-shape { fill: var(--body); }
+  .antenna { stroke: var(--body); stroke-width: 2.5; fill: none; stroke-linecap: round; }
 
   .draw-canvas {
     position: absolute;
@@ -210,98 +122,110 @@
     z-index: 2;
     pointer-events: none;
     touch-action: none;
-    border-radius: 12px;
+  }
+  .draw-canvas.tool-active { pointer-events: auto; cursor: crosshair; }
+
+  /* Spots are positioned with transform only (GPU, no layout). The dot inside animates. */
+  .spot, .mirror-spot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--hit);
+    height: var(--hit);
+    margin: calc(var(--hit) / -2) 0 0 calc(var(--hit) / -2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform;
+    contain: layout style;
   }
 
-  .draw-canvas.tool-active {
-    pointer-events: auto;
-    cursor: crosshair;
+  .spot, .mirror-spot { z-index: 5; cursor: grab; touch-action: none; }
+
+  .dot {
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, var(--gold-soft), var(--gold) 65%, #b3782f 100%);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.45), 0 0 0 2px rgba(240,201,138,0.25);
+    transition: box-shadow 0.15s ease, scale 0.15s ease;
+  }
+
+  .dot.pop-in { animation: popIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+  .mirror-spot .dot.pop-in { animation-delay: 0.06s; }
+
+  .spot.dragging, .mirror-spot.dragging { cursor: grabbing; z-index: 6; }
+  .spot.dragging .dot, .mirror-spot.dragging .dot {
+    scale: 1.12;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.55), 0 0 0 3px rgba(240,201,138,0.4);
+  }
+
+  @keyframes popIn {
+    0%   { transform: scale(0) translateY(8px); opacity: 0; }
+    65%  { transform: scale(1.18) translateY(-3px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
   }
 
   .tool-row {
     flex: 0 0 auto;
-    width: 100%;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.5rem;
-    max-width: 90vw;
-    margin: 0 auto;
-    padding-bottom: 0.2rem;
+    width: 100%;
+    max-width: 640px;
+  }
+
+  .release-btn, .tool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 44px;                 /* comfortable touch target */
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    white-space: nowrap;
+    touch-action: manipulation;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  }
+
+  .release-btn {
+    border: 1px solid rgba(122, 95, 156, 0.4);
+    background: linear-gradient(180deg, rgba(224,168,86,0.16), rgba(224,168,86,0.04));
+    color: #6b4a1e;
+  }
+  .release-btn:hover {
+    background: linear-gradient(180deg, rgba(224,168,86,0.26), rgba(224,168,86,0.08));
+    border-color: rgba(122, 95, 156, 0.65);
+  }
+
+  .release-dot {
+    width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+    background: radial-gradient(circle at 32% 30%, var(--gold-soft), var(--gold) 70%);
   }
 
   .tool-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.4rem 0.9rem;
-    border-radius: 999px;
     border: 1px solid rgba(122, 95, 156, 0.3);
     background: rgba(0, 0, 0, 0.03);
     color: #6b5b82;
-    font-family: inherit;
-    font-size: 0.76rem;
-    letter-spacing: 0.03em;
-    cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
-    white-space: nowrap;
   }
-
-  .tool-btn:hover {
-    border-color: rgba(122, 95, 156, 0.55);
-    color: var(--ink);
-  }
-
-  .tool-btn:active {
-    transform: scale(0.96);
-  }
-
+  .tool-btn:hover { border-color: rgba(122, 95, 156, 0.55); color: var(--ink); }
   .tool-btn.active {
     background: linear-gradient(180deg, rgba(224,168,86,0.28), rgba(224,168,86,0.1));
     border-color: rgba(240, 201, 138, 0.7);
     color: #6b4a1e;
   }
 
-  .spot.dragging {
-    cursor: grabbing;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.55), 0 0 0 3px rgba(240,201,138,0.4);
-  }
+  .release-btn:active, .tool-btn:active { transform: scale(0.96); }
 
-  .spot.dragging .spot-core::after {
-    content: none;
+  button:focus-visible, .homeBtn:focus-visible, .spot:focus-visible {
+    outline: 2px solid var(--wing-dark);
+    outline-offset: 2px;
   }
-
-  .mirror-spot {
-    position: absolute;
-    width: 34px;
-    height: 34px;
-    margin-left: -17px;
-    margin-top: -17px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 32% 30%, var(--gold-soft), var(--gold) 65%, #b3782f 100%);
-    box-shadow: 0 3px 10px rgba(0,0,0,0.45), 0 0 0 2px rgba(240,201,138,0.25);
-    opacity: 0;
-    transform: scale(0.7);
-    transition: opacity 0.25s ease, transform 0.25s ease;
-    pointer-events: none;
-    z-index: 4;
-  }
-
-  .mirror-spot.visible {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  .hint {
-    margin-top: 0.7rem;
-    font-size: 0.78rem;
-    color: #7a6a8c;
-    opacity: 0.85;
-    text-align: center;
-    max-width: 320px;
-  }
-
-  .hint b { color: #6b4a1e; font-weight: 600; }
 
   .homeBtn {
     position: fixed;
@@ -311,111 +235,56 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    padding: 0.4rem 0.85rem;
+    min-height: 40px;
+    padding: 0.4rem 0.9rem;
     border-radius: 999px;
     border: 1px solid rgba(122, 95, 156, 0.3);
-    background: rgba(0, 0, 0, 0.03);
+    background: rgba(255, 255, 255, 0.85);
     color: #6b5b82;
     font-family: inherit;
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     letter-spacing: 0.03em;
     text-decoration: none;
-    cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
     white-space: nowrap;
+    touch-action: manipulation;
   }
+  .homeBtn:hover { border-color: rgba(122, 95, 156, 0.55); color: var(--ink); }
+  .homeBtn:active { transform: scale(0.96); }
 
-  .homeBtn:hover {
-    border-color: rgba(122, 95, 156, 0.55);
-    color: var(--ink);
-  }
-
-  .homeBtn:active {
-    transform: scale(0.96);
-  }
-
-  /* Responsive tweaks */
-  @media (max-width: 480px) {
-    .field {
-      width: 94vw;
-    }
-    .release-btn, .tool-btn {
-      padding: 0.4rem 0.8rem;
-      font-size: 0.72rem;
-    }
-    .tool-row {
-      gap: 0.4rem;
-    }
-  }
-
-  @media (max-height: 560px) {
-    .heading {
-      padding: 0 1rem;
-    }
-    .eyebrow {
-      margin-bottom: 0.2rem;
-    }
-  }
-
-  @media (max-height: 420px) {
-    .heading .eyebrow {
-      font-size: 0.6rem;
-    }
-  }
-
-  /* Landscape: shrink the butterfly and move the toolbar to the right */
-  @media (orientation: landscape) {
+  /* Short, wide screens (phones in landscape, small laptops): toolbar moves to the side */
+  @media (orientation: landscape) and (max-height: 640px) {
     .stage {
       flex-direction: row;
-      justify-content: center;
       align-items: center;
+      justify-content: center;
       gap: 1rem;
-      padding: 0.75rem max(1rem, env(safe-area-inset-right)) 0.75rem max(1rem, env(safe-area-inset-left));
+      padding:
+        max(0.6rem, env(safe-area-inset-top))
+        max(1rem, env(safe-area-inset-right))
+        max(0.6rem, env(safe-area-inset-bottom))
+        max(1rem, env(safe-area-inset-left));
     }
-
-    .top-content {
-      flex: 0 1 auto;
-      height: 100%;
-      justify-content: center;
-    }
-
-    .heading {
-      flex: 0 0 auto;
-    }
-
-    .field {
-      width: auto;
-      height: min(78vh, 420px);
-      max-height: 100%;
-      aspect-ratio: 1 / 1;
-    }
-
+    .heading { display: none; }
+    .field-wrap { height: 100%; width: auto; flex: 1 1 0; }
     .tool-row {
-      flex: 0 0 auto;
       flex-direction: column;
+      flex-wrap: nowrap;
       width: auto;
-      max-width: 160px;
+      max-width: 170px;
       justify-content: center;
     }
+    .release-btn, .tool-btn { min-height: 40px; padding: 0.3rem 0.8rem; font-size: 0.74rem; }
+    .homeBtn { top: max(0.5rem, env(safe-area-inset-top)); }
   }
 
-  @media (orientation: landscape) and (max-height: 480px) {
-    .field {
-      height: min(70vh, 320px);
-    }
+  @media (max-width: 380px) {
+    .release-btn, .tool-btn { padding: 0.35rem 0.75rem; font-size: 0.74rem; }
+    .tool-row { gap: 0.4rem; }
+  }
 
-    .heading {
-      display: none;
-    }
-
-    .tool-row {
-      max-width: 140px;
-    }
-
-    .release-btn, .tool-btn {
-      padding: 0.35rem 0.7rem;
-      font-size: 0.68rem;
-    }
+  @media (prefers-reduced-motion: reduce) {
+    .dot.pop-in { animation: none; }
+    .dot, .wing { transition: none; }
   }
 </style>
 </head>
@@ -424,14 +293,14 @@
 <a class="homeBtn" href="../index.html">🏠 ទំព័រដើម</a>
 
 <div class="stage">
-  <div class="top-content">
-    <div class="heading">
-      <span class="eyebrow">Bilateral Symmetry</span>
-    </div>
+  <div class="heading">
+    <span class="eyebrow">Bilateral Symmetry</span>
+  </div>
 
+  <div class="field-wrap">
     <div class="field" id="field">
       <canvas class="draw-canvas" id="drawCanvas"></canvas>
-      <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet">
+      <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <line class="axis" x1="200" y1="20" x2="200" y2="380"></line>
 
         <!-- left wing pair -->
@@ -481,7 +350,6 @@
                  C215,240 215,140 208,75
                  C205,68 195,68 192,75 Z" />
       </svg>
-
     </div>
   </div>
 
@@ -494,238 +362,270 @@
     <button class="tool-btn" id="eraserBtn" type="button">🧹លុប</button>
     <button class="tool-btn" id="clearBtn" type="button">សម្អាត</button>
   </div>
-
-
+</div>
 
 <script>
 (function () {
   const field = document.getElementById('field');
   const releaseBtn = document.getElementById('releaseBtn');
-
-  let draggingSpot = null;
-  let draggingMirror = null;
-  let fieldRect = null;
-
-  // rough safe zones for the two wing pairs, in field percentages
-  const wingZones = {
-    left:  { xMin: 12, xMax: 42, yMin: 18, yMax: 72 },
-    right: { xMin: 58, xMax: 88, yMin: 18, yMax: 72 }
-  };
-  let lastSide = 'right'; // so the very first press lands on the left wing
-  let counterCount = 0;
-
-  function clamp(val, min, max) {
-    return Math.max(min, Math.min(max, val));
-  }
-
-  function positionPair(spotEl, mirrorEl, xPct, yPct) {
-    xPct = clamp(xPct, 2, 98);
-    yPct = clamp(yPct, 6, 94);
-
-    spotEl.style.left = xPct + '%';
-    spotEl.style.top = yPct + '%';
-
-    // axis sits at 50% horizontally — reflect around it
-    const mirroredX = 100 - xPct;
-    mirrorEl.style.left = mirroredX + '%';
-    mirrorEl.style.top = yPct + '%';
-  }
-
-  function pointToPct(clientX, clientY) {
-    fieldRect = field.getBoundingClientRect();
-    return [
-      ((clientX - fieldRect.left) / fieldRect.width) * 100,
-      ((clientY - fieldRect.top) / fieldRect.height) * 100
-    ];
-  }
-
-  function createCounter(xPct, yPct) {
-    const idx = counterCount++;
-
-    const mirrorEl = document.createElement('div');
-    mirrorEl.className = 'mirror-spot visible pop-in';
-    mirrorEl.dataset.index = idx;
-
-    const spotEl = document.createElement('div');
-    spotEl.className = 'spot pop-in';
-    spotEl.dataset.index = idx;
-
-    field.appendChild(mirrorEl);
-    field.appendChild(spotEl);
-
-    positionPair(spotEl, mirrorEl, xPct, yPct);
-
-    // clean up the entrance-animation class once it's done, so future
-    // class toggles (like dragging) don't accidentally replay it
-    spotEl.addEventListener('animationend', function () {
-      spotEl.classList.remove('pop-in');
-    }, { once: true });
-    mirrorEl.addEventListener('animationend', function () {
-      mirrorEl.classList.remove('pop-in');
-    }, { once: true });
-
-    return spotEl;
-  }
-
-  function releaseCounter() {
-    const side = lastSide === 'left' ? 'right' : 'left';
-    lastSide = side;
-    const zone = wingZones[side];
-
-    const xPct = zone.xMin + Math.random() * (zone.xMax - zone.xMin);
-    const yPct = zone.yMin + Math.random() * (zone.yMax - zone.yMin);
-
-    createCounter(xPct, yPct);
-
-    field.classList.add('holding');
-    window.setTimeout(function () {
-      field.classList.remove('holding');
-    }, 550);
-  }
-
-  releaseBtn.addEventListener('click', releaseCounter);
-
-  // --- dragging any existing counter, via event delegation ---
-
-  function startDrag(e) {
-    const target = e.target.closest('.spot');
-    if (!target) return;
-
-    draggingSpot = target;
-    draggingMirror = field.querySelector('.mirror-spot[data-index="' + target.dataset.index + '"]');
-
-    draggingSpot.classList.remove('pop-in');
-    if (draggingMirror) draggingMirror.classList.remove('pop-in');
-
-    draggingSpot.classList.add('dragging');
-    field.classList.add('holding');
-    e.preventDefault();
-  }
-
-  function moveDrag(e) {
-    if (!draggingSpot) return;
-    const point = e.touches ? e.touches[0] : e;
-    const [xPct, yPct] = pointToPct(point.clientX, point.clientY);
-    positionPair(draggingSpot, draggingMirror, xPct, yPct);
-  }
-
-  function endDrag() {
-    if (!draggingSpot) return;
-    draggingSpot.classList.remove('dragging');
-    field.classList.remove('holding');
-    draggingSpot = null;
-    draggingMirror = null;
-  }
-
-  field.addEventListener('mousedown', startDrag);
-  field.addEventListener('touchstart', startDrag, { passive: false });
-
-  window.addEventListener('mousemove', moveDrag);
-  window.addEventListener('touchmove', moveDrag, { passive: false });
-
-  window.addEventListener('mouseup', endDrag);
-  window.addEventListener('touchend', endDrag);
-
-  // --- drawing canvas: pen, eraser, clear ---
-
   const canvas = document.getElementById('drawCanvas');
   const ctx = canvas.getContext('2d');
   const penBtn = document.getElementById('penBtn');
   const eraserBtn = document.getElementById('eraserBtn');
   const clearBtn = document.getElementById('clearBtn');
 
-  let tool = 'off'; // 'off' | 'pen' | 'eraser'
-  let isDrawing = false;
-  let lastPoint = null;
+  // ---------- shared state ----------
+  let size = field.clientWidth || 400;     // field is square, so one number is enough
+  const counters = [];                      // { x, y (0..1), spot, mirror }
 
-  function resizeCanvas() {
-    const rect = field.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
+  const X_MIN = 0.04, X_MAX = 0.96, Y_MIN = 0.06, Y_MAX = 0.94;
+  const wingZones = {
+    left:  { xMin: 0.12, xMax: 0.42, yMin: 0.18, yMax: 0.72 },
+    right: { xMin: 0.58, xMax: 0.88, yMin: 0.18, yMax: 0.72 }
+  };
+  let lastSide = 'right';
 
-    // preserve whatever's been drawn so far across a resize
-    let snapshot = null;
-    if (canvas.width && canvas.height) {
-      snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  // ---------- counters (transform-only positioning) ----------
+  function place(c) {
+    const x = c.x * size;
+    const y = c.y * size;
+    c.spot.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+    c.mirror.style.transform = 'translate3d(' + (size - x) + 'px,' + y + 'px,0)';
+  }
+
+  function makeEl(cls) {
+    const el = document.createElement('div');
+    el.className = cls;
+    const dot = document.createElement('div');
+    dot.className = 'dot pop-in';
+    dot.addEventListener('animationend', function () { dot.classList.remove('pop-in'); }, { once: true });
+    el.appendChild(dot);
+    return el;
+  }
+
+  function createCounter(x, y) {
+    const c = {
+      x: clamp(x, X_MIN, X_MAX),
+      y: clamp(y, Y_MIN, Y_MAX),
+      spot: makeEl('spot'),
+      mirror: makeEl('mirror-spot')
+    };
+    c.spot._counter = c;
+    c.mirror._counter = c;
+    c.spot.setAttribute('aria-hidden', 'true');
+    c.mirror.setAttribute('aria-hidden', 'true');
+    place(c);
+    field.appendChild(c.mirror);
+    field.appendChild(c.spot);
+    counters.push(c);
+    return c;
+  }
+
+  releaseBtn.addEventListener('click', function () {
+    const side = lastSide === 'left' ? 'right' : 'left';
+    lastSide = side;
+    const z = wingZones[side];
+    createCounter(
+      z.xMin + Math.random() * (z.xMax - z.xMin),
+      z.yMin + Math.random() * (z.yMax - z.yMin)
+    );
+    field.classList.add('holding');
+    setTimeout(function () { field.classList.remove('holding'); }, 550);
+  });
+
+  // ---------- smooth dragging (Pointer Events + rAF) ----------
+  let drag = null;   // { c, id, offX, offY, rect, px, py }
+  let rafId = 0;
+
+  field.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const el = e.target.closest('.spot, .mirror-spot');
+    if (!el || drag) return;
+
+    const c = el._counter;
+    const mirrored = el.classList.contains('mirror-spot');
+    const rect = field.getBoundingClientRect();     // measured once per drag, not per move
+
+    // x of the element being grabbed (the mirror sits at 1 - x)
+    const elX = mirrored ? 1 - c.x : c.x;
+
+    // keep the finger/cursor at the same spot on the dot — no jump on grab
+    drag = {
+      c: c,
+      el: el,
+      mirrored: mirrored,
+      id: e.pointerId,
+      rect: rect,
+      offX: e.clientX - (rect.left + elX * rect.width),
+      offY: e.clientY - (rect.top + c.y * rect.height),
+      px: e.clientX,
+      py: e.clientY
+    };
+
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    el.classList.add('dragging');
+    field.classList.add('holding');
+    e.preventDefault();
+  });
+
+  function renderDrag() {
+    rafId = 0;
+    if (!drag) return;
+    const r = drag.rect;
+    const nx = (drag.px - drag.offX - r.left) / r.width;
+    drag.c.x = clamp(drag.mirrored ? 1 - nx : nx, X_MIN, X_MAX);
+    drag.c.y = clamp((drag.py - drag.offY - r.top)  / r.height, Y_MIN, Y_MAX);
+    place(drag.c);
+  }
+
+  field.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.px = e.clientX;
+    drag.py = e.clientY;
+    if (!rafId) rafId = requestAnimationFrame(renderDrag);
+    e.preventDefault();
+  });
+
+  function endDrag(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    if (rafId) { cancelAnimationFrame(rafId); renderDrag(); }
+    drag.el.classList.remove('dragging');
+    try { drag.el.releasePointerCapture(drag.id); } catch (_) {}
+    field.classList.remove('holding');
+    drag = null;
+  }
+
+  field.addEventListener('pointerup', endDrag);
+  field.addEventListener('pointercancel', endDrag);
+  field.addEventListener('lostpointercapture', endDrag);
+  field.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // ---------- drawing (strokes stored normalised so they survive any resize) ----------
+  let tool = 'off';          // 'off' | 'pen' | 'eraser'
+  let strokes = [];          // { tool, pts: [[nx, ny], ...] }
+  let current = null;
+  let drawId = null;
+
+  function lineWidthFor(t) {
+    return t === 'eraser' ? Math.max(18, size * 0.065) : Math.max(2.5, size * 0.009);
+  }
+
+  function setBrush(t) {
+    if (t === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.strokeStyle = '#000';
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
     }
-
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineWidth = lineWidthFor(t);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+  }
 
-    if (snapshot) {
-      ctx.putImageData(snapshot, 0, 0);
+  function redraw() {
+    ctx.clearRect(0, 0, size, size);
+    for (const s of strokes) {
+      setBrush(s.tool);
+      ctx.beginPath();
+      const p0 = s.pts[0];
+      ctx.moveTo(p0[0] * size, p0[1] * size);
+      if (s.pts.length === 1) ctx.lineTo(p0[0] * size + 0.01, p0[1] * size);
+      for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i][0] * size, s.pts[i][1] * size);
+      ctx.stroke();
     }
   }
 
-  resizeCanvas();
-  window.addEventListener('resize', resizeCanvas);
+  function syncSize() {
+    size = field.clientWidth || size;
+    field.style.setProperty('--s', size + 'px');
 
-  function setTool(nextTool) {
-    tool = (tool === nextTool) ? 'off' : nextTool;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    counters.forEach(place);
+    redraw();
+  }
+
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(syncSize).observe(field);
+  } else {
+    window.addEventListener('resize', syncSize);
+    window.addEventListener('orientationchange', syncSize);
+  }
+  syncSize();
+
+  function setTool(next) {
+    tool = (tool === next) ? 'off' : next;
     penBtn.classList.toggle('active', tool === 'pen');
     eraserBtn.classList.toggle('active', tool === 'eraser');
+    penBtn.setAttribute('aria-pressed', tool === 'pen');
+    eraserBtn.setAttribute('aria-pressed', tool === 'eraser');
     canvas.classList.toggle('tool-active', tool !== 'off');
   }
 
   penBtn.addEventListener('click', function () { setTool('pen'); });
   eraserBtn.addEventListener('click', function () { setTool('eraser'); });
-
   clearBtn.addEventListener('click', function () {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    strokes = [];
+    current = null;
+    ctx.clearRect(0, 0, size, size);
   });
 
-  function canvasPoint(e) {
-    const point = e.touches ? e.touches[0] : e;
-    const rect = canvas.getBoundingClientRect();
-    return [point.clientX - rect.left, point.clientY - rect.top];
+  function norm(e, rect) {
+    return [(e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height];
   }
 
-  function strokeTo(x, y) {
+  let canvasRect = null;
+
+  canvas.addEventListener('pointerdown', function (e) {
+    if (tool === 'off' || drawId !== null) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    drawId = e.pointerId;
+    canvasRect = canvas.getBoundingClientRect();
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+    const p = norm(e, canvasRect);
+    current = { tool: tool, pts: [p] };
+    strokes.push(current);
+
+    setBrush(current.tool);
     ctx.beginPath();
-    if (tool === 'eraser') {
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.lineWidth = 26;
-    } else {
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
-      ctx.lineWidth = 3.5;
-    }
-    ctx.moveTo(lastPoint[0], lastPoint[1]);
-    ctx.lineTo(x, y);
+    ctx.moveTo(p[0] * size, p[1] * size);
+    ctx.lineTo(p[0] * size + 0.01, p[1] * size);
     ctx.stroke();
-    lastPoint = [x, y];
-  }
-
-  function startPaint(e) {
-    if (tool === 'off') return;
-    isDrawing = true;
-    lastPoint = canvasPoint(e);
     e.preventDefault();
-  }
+  });
 
-  function paint(e) {
-    if (!isDrawing) return;
-    const [x, y] = canvasPoint(e);
-    strokeTo(x, y);
+  canvas.addEventListener('pointermove', function (e) {
+    if (!current || e.pointerId !== drawId) return;
+    // coalesced events give every sample the hardware reported, so fast strokes stay smooth
+    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    setBrush(current.tool);
+    for (const ev of (events.length ? events : [e])) {
+      const prev = current.pts[current.pts.length - 1];
+      const p = norm(ev, canvasRect);
+      current.pts.push(p);
+      ctx.beginPath();
+      ctx.moveTo(prev[0] * size, prev[1] * size);
+      ctx.lineTo(p[0] * size, p[1] * size);
+      ctx.stroke();
+    }
     e.preventDefault();
+  });
+
+  function stopPaint(e) {
+    if (e && e.pointerId !== drawId) return;
+    current = null;
+    drawId = null;
   }
-
-  function stopPaint() {
-    isDrawing = false;
-    lastPoint = null;
-  }
-
-  canvas.addEventListener('mousedown', startPaint);
-  canvas.addEventListener('touchstart', startPaint, { passive: false });
-
-  canvas.addEventListener('mousemove', paint);
-  canvas.addEventListener('touchmove', paint, { passive: false });
-
-  window.addEventListener('mouseup', stopPaint);
-  window.addEventListener('touchend', stopPaint);
+  canvas.addEventListener('pointerup', stopPaint);
+  canvas.addEventListener('pointercancel', stopPaint);
+  canvas.addEventListener('lostpointercapture', stopPaint);
 })();
 </script>
 
