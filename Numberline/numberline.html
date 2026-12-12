@@ -1,671 +1,652 @@
 <!DOCTYPE html>
-
-<html lang="en">
-
+<html lang="km">
 <head>
-
 <meta charset="UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-
-<title>Canvas + Number Line (Colored UI)</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Number Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@500;700&family=DM+Sans:wght@700&display=swap" rel="stylesheet">
 <style>
-
-*{
-
-    box-sizing:border-box;
-
-    user-select:none;
-
-    -webkit-user-select:none;
-
-}
-
-html,body{
-
-    margin:0;
-
-    padding:0;
-
-    height:100%;
-
-    background:#e9ecef;
-
-    font-family:Arial,sans-serif;
-
-    overflow-y:auto;
-
-    overflow-x:hidden;
-
-}
-
-/* SAFE AREA */
-
-body{
-
-    padding: env(safe-area-inset-top)
-
-             env(safe-area-inset-right)
-
-             env(safe-area-inset-bottom)
-
-             env(safe-area-inset-left);
-
-    display:flex;
-
-    flex-direction:column;
-
-    align-items:center;
-
-    gap:10px;
-
-}
-
-/* CANVAS AREA */
-
-.canvas-wrapper{
-
-    position:relative;
-
-    width:100%;
-
-    max-width:1100px;
-
-    flex:1;
-
-    min-height:300px;
-
-    aspect-ratio:16/9;
-
-    background:white;
-
-    border:2px solid #222;
-
-    overflow:hidden;
-
-}
-
-/* CANVAS */
-
-#drawCanvas{
-
-    position:absolute;
-
-    inset:0;
-
-    width:100%;
-
-    height:100%;
-
-    touch-action:none;
-
-}
-
-/* OVERLAY */
-
-.overlay{
-
-    position:absolute;
-
-    inset:0;
-
-    pointer-events:none;
-
-}
-
-/* NUMBER LINE */
-
-#line{
-
-    position:absolute;
-
-    top:50%;
-
-    left:8%;
-
-    width:84%;
-
-    height:4px;
-
-    background:#222;
-
-    transform:translateY(-50%);
-
-}
-
-/* MARKERS */
-
-.marker{
-
-    position:absolute;
-
-    top:50%;
-
-    transform:translate(-50%,-50%);
-
-    display:flex;
-
-    flex-direction:column;
-
-    align-items:center;
-
-}
-
-.tick{
-
-    width:3px;
-
-    height:24px;
-
-    background:#111;
-
-    position:absolute;
-
-    top:50%;
-
-    left:50%;
-
-    transform:translate(-50%,-50%);
-
-}
-
-.marker input{
-
-    width:clamp(45px,7vw,70px);
-
-    margin-top:42px;
-
-    text-align:center;
-
-    pointer-events:auto;
-
-    font-size:16px;
-
-    font-weight:bold;
-
-    color:#111;
-
-}
-
-/* ITEMS */
-
-.item{
-
-    position:absolute;
-
-    pointer-events:auto;
-
-    touch-action:none;
-
-    transform:translateX(-50%);
-
-    cursor:grab;
-
-}
-
-.item img{
-
-    width:clamp(45px,8vw,60px);
-
-    height:auto;
-
-    display:block;
-
-}
-
-#walker{
-
-    top:calc(50% - 80px);
-
-    left:8%;
-
-    z-index:20;
-
-}
-
-.cloud{
-
-    top:120px;
-
-    left:120px;
-
-    z-index:15;
-
-}
-
-.selected{
-
-    outline:3px solid orange;
-
-    border-radius:10px;
-
-}
-
-/* TOOLBAR */
-
-.toolbar{
-
-    width:100%;
-
-    max-width:1100px;
-
-    display:flex;
-
-    gap:8px;
-
-    flex-wrap:wrap;
-
-    justify-content:center;
-
-    padding:10px;
-
-    background:#fff;
-
-    border-top:2px solid #222;
-
-    position:sticky;
-
-    bottom:0;
-
-    z-index:999;
-
-}
-
-/* 🎨 BUTTON COLORS */
-
-button,a{
-
-    padding:10px 12px;
-
-    font-size:14px;
-
-    border:none;
-
-    border-radius:10px;
-
-    cursor:pointer;
-
-    text-decoration:none;
-
-    color:white;
-
-    font-weight:bold;
-
-}
-
-/* individual buttons */
-
-#drawBtn{
-
-    background:#28a745;
-
-}
-
-#eraserBtn{
-
-    background:#dc3545;
-
-}
-
-#addCloudBtn{
-
-    background:#007bff;
-
-}
-
-#deleteBtn{
-
-    background:#ff9800;
-
-}
-
-.toolbar button:nth-child(3){
-
-    background:#6f42c1;
-
-}
-
-.toolbar a{
-
-    background:#343a40;
-
-}
-
-/* SMALL SCREEN */
-
-@media (max-width:600px){
-
-    .item img{ width:50px; }
-
-    button,a{ font-size:12px; padding:8px 10px; }
-
-}
-
+  :root {
+    --page: #ebecf0;
+    --ink: #1c1c1c;
+    --green: #4fa65a;
+    --red: #c9404a;
+    --purple: #6c42b9;
+    --blue: #3478f6;
+    --orange: #f0a035;
+    --dark: #343a40;
+    --lx1: 8.9;      /* line start, % of stage width */
+    --lspan: 82.2;   /* line length, % of stage width */
+    --tick: clamp(36px, 4.6vw, 56px);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    display: flex;
+    flex-direction: column;
+    background: var(--page);
+    font-family: "Kantumruy Pro", "Noto Sans Khmer", system-ui, sans-serif;
+    height: 100vh;
+    height: 100dvh;
+    padding: 8px 8px 0;
+    gap: 8px;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  /* ---------- Stage ---------- */
+  #stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    container-type: inline-size;
+    background: #fff;
+    border: 3px solid var(--ink);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #draw {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  #draw.erasing { cursor: cell; }
+
+  /* ---------- Number line ---------- */
+  #numberline {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .axis {
+    position: absolute;
+    left: calc(var(--lx1) * 1%);
+    width: calc(var(--lspan) * 1%);
+    top: 50%;
+    height: clamp(5px, .6vw, 8px);
+    transform: translateY(-50%);
+    background: var(--ink);
+    border-radius: 2px;
+  }
+  .tick {
+    position: absolute;
+    top: 50%;
+    width: clamp(4px, .5vw, 6px);
+    height: var(--tick);
+    transform: translate(-50%, -50%);
+    background: #0c0c0c;
+    border-radius: 2px;
+  }
+  .mark {
+    position: absolute;
+    top: calc(50% + var(--tick) / 2 + 12px);
+    width: 6.2%;
+    height: clamp(34px, 4.4vw, 56px);
+    font-size: clamp(18px, 2.4vw, 34px);
+    /* modern browsers: size each box from the space between marks */
+    --w: min(6.2cqw, calc(var(--lspan) * 1cqw / var(--n1, 10) * .92));
+    width: var(--w);
+    height: clamp(26px, calc(var(--w) * .8), 56px);
+    font-size: clamp(11px, calc(var(--w) * .4), 34px);
+    transform: translateX(-50%);
+    border: 1px solid #8a8a8a;
+    border-radius: 3px;
+    background: #fff;
+    text-align: center;
+    font-family: "DM Sans", system-ui, sans-serif;
+    font-weight: 700;
+    color: #000;
+    padding: 0;
+    min-width: 0;
+    pointer-events: auto;
+    outline: none;
+    box-shadow: 0 1px 0 rgba(0,0,0,.12);
+  }
+  .mark:hover { border-color: #444; }
+  .mark:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(52,120,246,.35); }
+
+  /* ---------- Draggable things ---------- */
+  .item {
+    position: absolute;
+    z-index: 3;
+    touch-action: none;
+    cursor: grab;
+  }
+  .item.dragging { cursor: grabbing; z-index: 4; }
+  .item svg { display: block; width: 100%; height: auto; pointer-events: none; overflow: visible; }
+
+  .cloud { width: clamp(80px, 9vw, 150px); }
+  .cloud.pop { animation: pop .25s ease-out; }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  body.deleting .cloud { cursor: not-allowed; }
+  body.deleting .cloud:hover { filter: drop-shadow(0 0 6px rgba(201,64,74,.9)); }
+  .cloud .drop { animation: fall 1s linear infinite; }
+  .cloud .drop:nth-child(2n) { animation-delay: .35s; }
+  .cloud .drop:nth-child(3n) { animation-delay: .7s; }
+  @keyframes fall {
+    0% { transform: translateY(-6px); opacity: 0; }
+    30% { opacity: 1; }
+    100% { transform: translateY(14px); opacity: 0; }
+  }
+
+  #man {
+    left: 7%;
+    bottom: calc(50% + var(--tick) / 2 + 2px);
+    width: clamp(70px, 7.5vw, 130px);
+  }
+  #man .inner { transition: transform .15s; transform-origin: 50% 100%; }
+  #man.left .inner { transform: scaleX(-1); }
+  #man .leg { transform-box: fill-box; transform-origin: 50% 0; }
+  #man.walking .leg-a { animation: swingA .5s ease-in-out infinite alternate; }
+  #man.walking .leg-b { animation: swingB .5s ease-in-out infinite alternate; }
+  #man.walking .body-bob { animation: bob .25s ease-in-out infinite alternate; }
+  @keyframes swingA { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+  @keyframes swingB { from { transform: rotate(16deg); } to { transform: rotate(-16deg); } }
+  @keyframes bob { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+
+  /* ---------- Toolbar ---------- */
+  #toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 8px 18px;
+    background: #fff;
+    border-top: 3px solid var(--ink);
+    margin: 0 -8px;
+  }
+  .btn {
+    font: 700 clamp(16px, 1.9vw, 24px) "Kantumruy Pro", "Noto Sans Khmer", system-ui, sans-serif;
+    color: #fff;
+    border: 0;
+    border-radius: 14px;
+    padding: 12px 20px;
+    min-height: 52px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform .08s, box-shadow .15s, filter .15s;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(2px) scale(.98); }
+  .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .btn.green  { background: var(--green); }
+  .btn.red    { background: var(--red); }
+  .btn.purple { background: var(--purple); }
+  .btn.blue   { background: var(--blue); }
+  .btn.orange { background: var(--orange); }
+  .btn.dark   { background: var(--dark); }
+  .btn.active { box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ink); }
+
+  #interval { width: 80px !important; }
+  .range-wrap { display: inline-flex; align-items: center; gap: 8px; }
+  .range-label { font-weight: 700; color: var(--ink); font-size: clamp(14px, 1.6vw, 20px); }
+  #range, #interval {
+    width: 130px;
+    height: 52px;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    text-align: center;
+    font: 700 clamp(18px, 2vw, 26px) "DM Sans", system-ui, sans-serif;
+    outline: none;
+  }
+  #range:focus, #interval:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(52,120,246,.3); }
+  #range.bad, #interval.bad { border-color: var(--red); background: #fdecee; }
+
+  #color {
+    width: 46px; height: 46px; padding: 0;
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  #color::-webkit-color-swatch-wrapper { padding: 0; }
+  #color::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  #color::-moz-color-swatch { border: 0; border-radius: 50%; }
+
+
+  #toolbar {
+    flex: none;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+
+  /* iOS zooms into inputs under 16px: bump the font only while typing */
+  @media (pointer: coarse) {
+    .mark:focus { font-size: 16px; }
+    #range, #interval { font-size: 18px; }
+  }
+
+  /* ---------- Tablets & small laptops ---------- */
+  @media (max-width: 900px) {
+    #toolbar { gap: 10px; padding-top: 10px; }
+    .btn { padding: 10px 16px; min-height: 48px; border-radius: 12px; }
+  }
+
+  /* ---------- Phones (portrait) ---------- */
+  @media (max-width: 600px) {
+    :root { --lx1: 6; --lspan: 88; --tick: 34px; }
+    body { padding: 6px 6px 0; gap: 6px; }
+    #stage { border-width: 2px; }
+    #toolbar { gap: 8px; padding-top: 8px; margin: 0 -6px; }
+    .btn { font-size: 16px; padding: 8px 12px; min-height: 44px; border-radius: 10px; }
+    .range-wrap { gap: 4px; }
+    .range-label { display: none; }
+    #range { width: 108px; height: 44px; border-width: 2px; border-radius: 10px; }
+    #interval { width: 64px !important; height: 44px; border-width: 2px; border-radius: 10px; }
+    #color { width: 40px; height: 40px; border-width: 2px; }
+    .cloud { width: 78px; }
+    #man { width: 64px; }
+  }
+
+  /* ---------- Short screens (phones in landscape) ---------- */
+  @media (max-height: 500px) {
+    body { padding: 4px 4px 0; gap: 4px; }
+    #toolbar { gap: 6px; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); margin: 0 -4px; }
+    .btn { font-size: 15px; padding: 6px 12px; min-height: 38px; }
+    .range-label { display: none; }
+    #range { height: 38px; width: 100px; }
+    #interval { height: 38px; }
+    #color { width: 34px; height: 34px; }
+    :root { --tick: 30px; }
+    .cloud { width: 70px; }
+    #man { width: 58px; }
+  }
+
+  /* ---------- Very large screens ---------- */
+  @media (min-width: 1800px) {
+    .btn { font-size: 26px; padding: 14px 26px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cloud .drop, #man.walking .leg, #man.walking .body-bob, .cloud.pop { animation: none !important; }
+  }
 </style>
-
 </head>
-
 <body>
 
-<div class="canvas-wrapper" id="wrapper">
+<div id="stage">
+  <canvas id="draw"></canvas>
 
-    <canvas id="drawCanvas"></canvas>
+  <div id="numberline" aria-label="Number line"></div>
 
-    <div class="overlay" id="overlay">
-
-        <div id="walker" class="item">
-
-            <img src="image/walker.gif">
-
-        </div>
-
-        <div class="item cloud">
-
-            <img src="image/cloud.gif">
-
-        </div>
-
-        <div id="line"></div>
-
+  <!-- Walking old man (drag left / right) -->
+  <div id="man" class="item" aria-label="Old man with walking stick">
+    <div class="inner">
+      <svg viewBox="0 0 110 170" xmlns="http://www.w3.org/2000/svg">
+        <!-- back leg -->
+        <g class="leg leg-b">
+          <rect x="52" y="104" width="13" height="46" rx="5" fill="#4b3b30"/>
+          <path d="M50 148h22a5 5 0 0 1 0 12H50z" fill="#2c2623"/>
+        </g>
+        <!-- front leg -->
+        <g class="leg leg-a">
+          <rect x="38" y="104" width="13" height="46" rx="5" fill="#5e4a3b"/>
+          <path d="M36 148h22a5 5 0 0 1 0 12H36z" fill="#d2662b"/>
+        </g>
+        <g class="body-bob">
+          <!-- torso -->
+          <path d="M34 62q0-10 12-10h16q12 0 12 10v46H34z" fill="#3b6ea5"/>
+          <rect x="34" y="98" width="40" height="10" rx="3" fill="#2d5580"/>
+          <!-- head -->
+          <circle cx="56" cy="34" r="15" fill="#e8b98f"/>
+          <!-- hair & beard -->
+          <path d="M41 31q-1-16 15-17t15 17q-4-8-15-8t-15 8z" fill="#f2f2f2"/>
+          <path d="M42 38q2 20 14 20t14-20q-4 10-14 10t-14-10z" fill="#f2f2f2"/>
+          <!-- glasses & eye -->
+          <circle cx="62" cy="33" r="4.5" fill="none" stroke="#333" stroke-width="1.6"/>
+          <circle cx="62.5" cy="33" r="1.4" fill="#222"/>
+          <path d="M57 27l9-1" stroke="#ddd" stroke-width="2" stroke-linecap="round"/>
+          <!-- arm + cane -->
+          <path d="M60 66q14 6 20 14" stroke="#3b6ea5" stroke-width="10" stroke-linecap="round" fill="none"/>
+          <circle cx="82" cy="82" r="5.5" fill="#e8b98f"/>
+          <path d="M82 82V152" stroke="#7a4a21" stroke-width="5" stroke-linecap="round"/>
+          <path d="M82 84v-6a8 8 0 0 0-16 0" stroke="#7a4a21" stroke-width="5" stroke-linecap="round" fill="none"/>
+        </g>
+      </svg>
     </div>
-
+  </div>
 </div>
 
-<div class="toolbar">
-
-    <button id="drawBtn">សរសេរ</button>
-
-    <button id="eraserBtn">លុប</button>
-
-    <button onclick="clearCanvas()">សម្អាត</button>
-
-    <button id="addCloudBtn">ពពក</button>
-
-    <button id="deleteBtn">លុបពពក</button>
-
-    <a href="../index.html">🏡Home</a>
-
+<div id="toolbar">
+  <label class="range-wrap" title="Type a range, e.g. 0-10, 0-20, -5-5">
+    <span class="range-label">ចាប់ពី-ដល់</span>
+    <input type="text" id="range" value="0-10" maxlength="14" inputmode="text" autocomplete="off" spellcheck="false" aria-label="Number range, e.g. 0-10">
+  </label>
+  <label class="range-wrap" title="Gap between marks, e.g. 1, 2, 5, 0.5 (empty = automatic)">
+    <span class="range-label">ចន្លោះ</span>
+    <input type="text" id="interval" value="1" maxlength="6" inputmode="decimal" placeholder="Auto" autocomplete="off" spellcheck="false" aria-label="Interval between marks, e.g. 1">
+  </label>
+  <button class="btn green active" id="btnWrite" title="Write">សរសេរ</button>
+  <button class="btn red" id="btnErase" title="Erase">លុប</button>
+  <button class="btn purple" id="btnClear" title="Clear drawing">សម្អាត</button>
+  <input type="color" id="color" value="#111111" title="Pen colour" aria-label="Pen colour">
+  <button class="btn blue" id="btnCloud" title="Add cloud">ពពក</button>
+  <button class="btn orange" id="btnDelCloud" title="Delete cloud (click a cloud)">លុបពពក</button>
+  <a class="btn dark" id="btnHome" href="index.html">🏡 Home</a>
 </div>
 
 <script>
-
-/* CANVAS */
-
-const canvas = document.getElementById("drawCanvas");
-
-const ctx = canvas.getContext("2d");
-
-const wrapper = document.getElementById("wrapper");
-
-const overlay = document.getElementById("overlay");
-
-function resize(){
-
-    const r = canvas.getBoundingClientRect();
-
-    const dpr = window.devicePixelRatio || 1;
-
-    canvas.width = r.width * dpr;
-
-    canvas.height = r.height * dpr;
-
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-
-}
-
-resize();
-
-window.addEventListener("resize", resize);
-
-window.addEventListener("orientationchange", ()=>{
-
-    setTimeout(resize, 250);
-
-});
-
-/* DRAW */
-
-let drawing=false;
-
-let eraseMode=false;
-
-document.getElementById("drawBtn").onclick=()=>eraseMode=false;
-
-document.getElementById("eraserBtn").onclick=()=>eraseMode=true;
-
-function getPos(e){
-
-    const r = canvas.getBoundingClientRect();
-
-    const p = e.touches ? e.touches[0] : e;
-
-    return {
-
-        x:p.clientX - r.left,
-
-        y:p.clientY - r.top
-
-    };
-
-}
-
-function start(e){
-
-    drawing=true;
-
-    const p=getPos(e);
-
-    ctx.beginPath();
-
-    ctx.moveTo(p.x,p.y);
-
-}
-
-function draw(e){
-
-    if(!drawing) return;
-
-    const p=getPos(e);
-
-    ctx.lineCap="round";
-
-    ctx.lineWidth=eraseMode ? 25 : 3;
-
-    ctx.globalCompositeOperation=eraseMode ? "destination-out" : "source-over";
-
-    ctx.lineTo(p.x,p.y);
-
-    ctx.stroke();
-
-    ctx.beginPath();
-
-    ctx.moveTo(p.x,p.y);
-
-    e.preventDefault();
-
-}
-
-function stop(){ drawing=false; }
-
-canvas.addEventListener("mousedown",start);
-
-canvas.addEventListener("mousemove",draw);
-
-canvas.addEventListener("mouseup",stop);
-
-canvas.addEventListener("touchstart",start,{passive:false});
-
-canvas.addEventListener("touchmove",draw,{passive:false});
-
-canvas.addEventListener("touchend",stop);
-
-function clearCanvas(){
-
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-
-}
-
-/* NUMBER LINE */
-
-const startP=8;
-
-const widthP=84;
-
-for(let i=0;i<=10;i++){
-
-    const marker=document.createElement("div");
-
-    marker.className="marker";
-
-    marker.style.left=(startP+(widthP/10)*i)+"%";
-
-    marker.innerHTML=`
-
-        <div class="tick"></div>
-
-        <input value="${i}">
-
-    `;
-
-    overlay.appendChild(marker);
-
-}
-
-/* DRAG */
-
-let selected=null;
-
-function select(el){
-
-    document.querySelectorAll(".selected").forEach(x=>x.classList.remove("selected"));
-
-    selected=el;
-
-    el.classList.add("selected");
-
-}
-
-document.getElementById("deleteBtn").onclick=()=>{
-
-    if(selected && selected.id!=="walker"){
-
-        selected.remove();
-
-        selected=null;
-
+(() => {
+  const stage = document.getElementById('stage');
+  const canvas = document.getElementById('draw');
+  const ctx = canvas.getContext('2d');
+  const numberline = document.getElementById('numberline');
+  const man = document.getElementById('man');
+
+  /* ================= Number line ================= */
+  const axis = document.createElement('div');
+  axis.className = 'axis';
+  numberline.appendChild(axis);
+  const marks = document.createElement('div');
+  numberline.appendChild(marks);
+
+  function buildLine(values) {
+    marks.innerHTML = '';
+    const n = values.length;
+    values.forEach((v, i) => {
+      const x = `calc((var(--lx1) + var(--lspan) * ${i / (n - 1)}) * 1%)`;
+
+      const tick = document.createElement('div');
+      tick.className = 'tick';
+      tick.style.left = x;
+      marks.appendChild(tick);
+
+      const box = document.createElement('input');
+      box.className = 'mark';
+      box.type = 'text';
+      box.value = v;
+      box.maxLength = 6;
+      box.autocomplete = 'off';
+      box.spellcheck = false;
+      box.setAttribute('aria-label', 'Mark ' + v);
+      box.style.left = x;
+      box.style.setProperty('--n1', n - 1);
+      box.addEventListener('focus', () => box.select());
+      box.addEventListener('keydown', e => { if (e.key === 'Enter') box.blur(); });
+      marks.appendChild(box);
+    });
+  }
+
+  // Turn a range like "0-10", "-5-5", "0 to 100", "0-1" into mark values
+  const RANGE_RE = /^\s*(-?\d+(?:\.\d+)?)\s*(?:-|–|—|to|\.\.|,|:)\s*(-?\d+(?:\.\d+)?)\s*$/i;
+  const MAX_MARKS = 30;
+  function parseRange(text, stepText) {
+    const m = RANGE_RE.exec(text);
+    if (!m) return { error: 'range' };
+    const start = parseFloat(m[1]), end = parseFloat(m[2]);
+    const span = end - start;
+    if (!isFinite(span) || span === 0) return { error: 'range' };
+    const dir = span > 0 ? 1 : -1;
+    const whole = Number.isInteger(start) && Number.isInteger(end);
+
+    let step;
+    const st = stepText.trim();
+    if (st === '') {                       // auto
+      const intervals = (whole && Math.abs(span) <= 20) ? Math.abs(span) : 10;
+      step = Math.abs(span) / intervals;
+    } else {
+      step = parseFloat(st);
+      if (!isFinite(step) || step <= 0 || !/^\d*\.?\d+$/.test(st)) return { error: 'step' };
     }
+    const count = Math.floor(Math.abs(span) / step + 1e-9) + 1;
+    if (count < 2) return { error: 'step' };
+    if (count > MAX_MARKS) return { error: 'step' };
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      out.push(String(Number((start + dir * step * i).toFixed(4))));
+    }
+    return { vals: out };
+  }
 
-};
+  const rangeInput = document.getElementById('range');
+  const stepInput = document.getElementById('interval');
+  function applyRange() {
+    const r = parseRange(rangeInput.value, stepInput.value);
+    rangeInput.classList.toggle('bad', r.error === 'range' && rangeInput.value.trim() !== '');
+    stepInput.classList.toggle('bad', r.error === 'step');
+    if (r.vals) buildLine(r.vals);
+  }
+  [rangeInput, stepInput].forEach(el => {
+    el.addEventListener('input', applyRange);
+    el.addEventListener('focus', () => el.select());
+  });
+  applyRange();
 
-function makeDraggable(el){
+  /* ================= Drawing ================= */
+  let mode = 'write';          // 'write' | 'erase'
+  let deleting = false;        // cloud delete mode
+  let drawing = false;
+  let last = null;
+  const colorInput = document.getElementById('color');
 
-    let drag=false;
+  function sizeCanvas() {
+    const r = stage.getBoundingClientRect();
+    const w = Math.round((r.width - 6) * devicePixelRatio);
+    const h = Math.round((r.height - 6) * devicePixelRatio);
+    if (w === canvas.width && h === canvas.height) return;
+    let snap = null;
+    if (canvas.width && canvas.height) {
+      snap = document.createElement('canvas');
+      snap.width = canvas.width; snap.height = canvas.height;
+      snap.getContext('2d').drawImage(canvas, 0, 0);
+    }
+    canvas.width = w; canvas.height = h;
+    if (snap) ctx.drawImage(snap, 0, 0, w, h);
+  }
+  sizeCanvas();
+  new ResizeObserver(sizeCanvas).observe(stage);
 
-    let lastX=0;
+  function pos(e) {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - r.left) * canvas.width / r.width,
+      y: (e.clientY - r.top) * canvas.height / r.height
+    };
+  }
 
-    let lastTap=0;
+  function stroke(a, b) {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (mode === 'erase') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = 34 * devicePixelRatio;
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = colorInput.value;
+      ctx.lineWidth = 4 * devicePixelRatio;
+    }
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
 
-    el.addEventListener("pointerdown",e=>{
+  canvas.addEventListener('pointerdown', e => {
+    drawing = true;
+    canvas.setPointerCapture(e.pointerId);
+    last = pos(e);
+    stroke(last, { x: last.x + 0.01, y: last.y + 0.01 }); // dot on tap
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (events.length ? events : [e])) {
+      const p = pos(ev);
+      stroke(last, p);
+      last = p;
+    }
+  });
+  const stop = () => { drawing = false; last = null; };
+  canvas.addEventListener('pointerup', stop);
+  canvas.addEventListener('pointercancel', stop);
 
-        drag=true;
+  /* ================= Dragging ================= */
+  function makeDraggable(el, { horizontalOnly = false, onMove, onStart, onEnd } = {}) {
+    let dx = 0, dy = 0, active = false, prevX = 0;
 
-        select(el);
-
-        e.stopPropagation();
-
+    el.addEventListener('pointerdown', e => {
+      if (el.classList.contains('cloud') && deleting) {
+        el.remove();
+        return;
+      }
+      e.preventDefault();
+      active = true;
+      el.setPointerCapture(e.pointerId);
+      const r = el.getBoundingClientRect();
+      dx = e.clientX - r.left;
+      dy = e.clientY - r.top;
+      prevX = e.clientX;
+      el.classList.add('dragging');
+      onStart && onStart(e);
     });
 
-    document.addEventListener("pointerup",()=>drag=false);
-
-    document.addEventListener("pointermove",e=>{
-
-        if(!drag) return;
-
-        const rect=wrapper.getBoundingClientRect();
-
-        let x=e.clientX-rect.left;
-
-        let y=e.clientY-rect.top;
-
-        if(el.id==="walker"){
-
-            const min=rect.width*0.08;
-
-            const max=rect.width*0.92;
-
-            x=Math.max(min,Math.min(max,x));
-
-        }
-
-        el.style.left=x+"px";
-
-        if(el.classList.contains("cloud")){
-
-            el.style.top=y+"px";
-
-        }
-
-        if(el.id==="walker"){
-
-            el.style.transform =
-
-                `translateX(-50%) ${x>lastX?"scaleX(-1)":"scaleX(1)"}`;
-
-            lastX=x;
-
-        }
-
+    el.addEventListener('pointermove', e => {
+      if (!active) return;
+      const s = stage.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      let x = e.clientX - s.left - dx - 3;
+      let y = e.clientY - s.top - dy - 3;
+      const maxX = s.width - 6 - r.width;
+      const maxY = s.height - 6 - r.height;
+      x = Math.min(Math.max(0, x), maxX);
+      el.style.left = (x / (s.width - 6) * 100) + '%';
+      if (!horizontalOnly) {
+        y = Math.min(Math.max(0, y), maxY);
+        el.style.top = (y / (s.height - 6) * 100) + '%';
+        el.style.bottom = 'auto';
+      }
+      onMove && onMove(e.clientX - prevX);
+      prevX = e.clientX;
     });
 
-    el.addEventListener("pointerup",()=>{
+    const end = () => {
+      if (!active) return;
+      active = false;
+      el.classList.remove('dragging');
+      onEnd && onEnd();
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
 
-        const now=Date.now();
+  // Old man: left/right only, faces the direction he's moved
+  let walkTimer;
+  makeDraggable(man, {
+    horizontalOnly: true,
+    onStart: () => man.classList.add('walking'),
+    onMove: d => {
+      if (d > 0.5) man.classList.remove('left');
+      else if (d < -0.5) man.classList.add('left');
+    },
+    onEnd: () => { clearTimeout(walkTimer); man.classList.remove('walking'); }
+  });
 
-        if(el.classList.contains("cloud") && now-lastTap<300){
+  /* ================= Clouds ================= */
+  const cloudSVG = `
+  <svg viewBox="0 0 150 140" xmlns="http://www.w3.org/2000/svg">
+    <g class="cloud-body">
+      <path d="M38 88a26 26 0 0 1 4-51 32 32 0 0 1 58-8 28 28 0 0 1 31 28 22 22 0 0 1-6 31z" fill="#a9a5a5" stroke="#8d8989" stroke-width="2"/>
+      <ellipse cx="46" cy="70" rx="9" ry="5" fill="#e8a5b3" opacity=".55"/>
+      <ellipse cx="108" cy="70" rx="9" ry="5" fill="#e8a5b3" opacity=".55"/>
+      <path d="M58 54l14 5M98 54l-14 5" stroke="#4a4646" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="66" cy="62" r="2.6" fill="#4a4646"/>
+      <circle cx="90" cy="62" r="2.6" fill="#4a4646"/>
+      <path d="M71 76q6-5 12 0" stroke="#4a4646" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    </g>
+    <path d="M80 84l-10 20h9l-6 20 17-26h-10l7-14z" fill="#ffe83a" stroke="#e0c400" stroke-width="1"/>
+    <g stroke="#9aa2ff" stroke-width="2.4" stroke-linecap="round">
+      <path class="drop" d="M44 100l-4 10"/>
+      <path class="drop" d="M54 106l-4 10"/>
+      <path class="drop" d="M104 100l-4 10"/>
+      <path class="drop" d="M116 104l-4 10"/>
+      <path class="drop" d="M34 108l-4 10"/>
+      <path class="drop" d="M124 94l-4 10"/>
+    </g>
+  </svg>`;
 
-            const copy=el.cloneNode(true);
+  let cloudCount = 0;
+  function keepInside(el) {
+    const s = stage.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const W = s.width - 6, H = s.height - 6;
+    let x = r.left - s.left - 3, y = r.top - s.top - 3;
+    const nx = Math.min(Math.max(0, x), Math.max(0, W - r.width));
+    el.style.left = (nx / W * 100) + '%';
+    if (el !== man) {
+      const ny = Math.min(Math.max(0, y), Math.max(0, H - r.height));
+      el.style.top = (ny / H * 100) + '%';
+    }
+  }
+  const keepAll = () => stage.querySelectorAll('.item').forEach(keepInside);
+  new ResizeObserver(keepAll).observe(stage);
 
-            copy.style.left=(parseFloat(el.style.left)+60)+"px";
+  function addCloud(xPct, yPct) {
+    const c = document.createElement('div');
+    c.className = 'item cloud pop';
+    c.innerHTML = cloudSVG;
+    c.setAttribute('aria-label', 'Cloud');
+    c.style.left = xPct + '%';
+    c.style.top = yPct + '%';
+    stage.appendChild(c);
+    makeDraggable(c);
+    keepInside(c);
+  }
 
-            copy.style.top=(parseFloat(el.style.top)+30)+"px";
+  // first cloud, like the sample
+  addCloud(9, 17);
 
-            overlay.appendChild(copy);
+  document.getElementById('btnCloud').addEventListener('click', () => {
+    // stagger new clouds so they don't stack exactly
+    cloudCount++;
+    const x = 14 + ((cloudCount * 13) % 70);
+    const y = 6 + ((cloudCount * 9) % 22);
+    addCloud(x, y);
+    setDeleting(false);
+  });
 
-            makeDraggable(copy);
+  /* ================= Toolbar ================= */
+  const btnWrite = document.getElementById('btnWrite');
+  const btnErase = document.getElementById('btnErase');
+  const btnDel = document.getElementById('btnDelCloud');
 
-        }
+  function setMode(m) {
+    mode = m;
+    btnWrite.classList.toggle('active', m === 'write');
+    btnErase.classList.toggle('active', m === 'erase');
+    canvas.classList.toggle('erasing', m === 'erase');
+  }
+  function setDeleting(on) {
+    deleting = on;
+    document.body.classList.toggle('deleting', on);
+    btnDel.classList.toggle('active', on);
+  }
 
-        lastTap=now;
-
-    });
-
-}
-
-document.querySelectorAll(".item").forEach(makeDraggable);
-
-/* ADD CLOUD */
-
-document.getElementById("addCloudBtn").onclick=()=>{
-
-    const cloud=document.createElement("div");
-
-    cloud.className="item cloud";
-
-    cloud.innerHTML=`<img src="image/cloud.gif">`;
-
-    cloud.style.left="150px";
-
-    cloud.style.top="120px";
-
-    overlay.appendChild(cloud);
-
-    makeDraggable(cloud);
-
-};
-
+  btnWrite.addEventListener('click', () => { setMode('write'); setDeleting(false); });
+  btnErase.addEventListener('click', () => { setMode('erase'); setDeleting(false); });
+  btnDel.addEventListener('click', () => setDeleting(!deleting));
+  document.getElementById('btnClear').addEventListener('click', () => {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  });
+  colorInput.addEventListener('input', () => setMode('write'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setDeleting(false); });
+})();
 </script>
-
 </body>
-
 </html>
