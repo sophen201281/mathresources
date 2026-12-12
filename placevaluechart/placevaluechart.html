@@ -17,59 +17,29 @@ html,body{
 
 body{
     margin:0;
-    font-family:Arial;
+    font-family:Arial, sans-serif;
     background:#eef3f7;
     overflow:hidden;
     overscroll-behavior:none;
-}
+    -webkit-user-select:none;
+    user-select:none;
 
-/* ---------- TOOLBAR (BOTTOM FIXED) ---------- */
-.toolbar{
+    /* workspace + toolbar share the screen, so nothing hides under the toolbar */
     display:flex;
-    gap:8px;
-    padding:10px;
-    padding-bottom:calc(10px + env(safe-area-inset-bottom));
-    background:white;
-
-    position:fixed;
-    left:0;
-    right:0;
-    bottom:0;
-
-    z-index:100;
-    justify-content:space-around;
-    flex-wrap:wrap;
-
-    box-shadow:0 -2px 10px rgba(0,0,0,0.1);
-}
-
-button, .toolbar a{
-    padding:10px 12px;
-    border:none;
-    border-radius:8px;
-    background:#2d89ef;
-    color:white;
-    text-decoration:none;
-    font-size:clamp(12px,3vw,14px);
-    text-align:center;
-    cursor:pointer;
-    flex:1 1 auto;
-    min-width:60px;
-    white-space:nowrap;
-}
-
-button:active, .toolbar a:active{
-    background:#1c6fd1;
+    flex-direction:column;
+    height:100vh;
+    height:100dvh;
 }
 
 /* ---------- WORKSPACE ---------- */
 #workspace{
     position:relative;
-    width:100vw;
-    height:100vh;
-    height:100dvh;
+    flex:1 1 auto;
+    min-height:0;
+    width:100%;
     overflow:hidden;
-    padding-bottom:80px;
+    /* sizes that scale with the workspace itself */
+    --unit:min(100vw, 100dvh);
 }
 
 /* ---------- CANVAS ---------- */
@@ -78,71 +48,172 @@ canvas{
     inset:0;
     z-index:1;
     touch-action:none;
-    width:100%;
-    height:100%;
+    display:block;
 }
 
 /* ---------- COUNTERS ---------- */
 .counter{
     position:absolute;
-    width:clamp(34px,9vw,45px);
-    height:clamp(34px,9vw,45px);
+    left:0;
+    top:0;
+    width:clamp(32px, calc(var(--unit) * 0.09), 52px);
+    height:clamp(32px, calc(var(--unit) * 0.09), 52px);
     border-radius:50%;
     background:#ff9800;
     z-index:20;
     touch-action:none;
     box-shadow:0 2px 6px rgba(0,0,0,0.25);
-    will-change:left,top;
+    will-change:transform;
+    transition:box-shadow .15s, scale .15s;
+}
+
+.counter.dragging{
+    box-shadow:0 6px 14px rgba(0,0,0,0.3);
+    scale:1.12;
+}
+
+.counter.pop{
+    animation:pop .22s ease-out;
+}
+
+@keyframes pop{
+    from{ scale:0.2; opacity:0; }
+    to{ scale:1; opacity:1; }
 }
 
 /* ---------- NUMBERS ---------- */
 .numBox{
     position:absolute;
-    top:calc(15px + env(safe-area-inset-top));
-    font-size:clamp(32px,9vw,70px);
+    top:calc(10px + env(safe-area-inset-top));
+    min-width:1.6em;
+    text-align:center;
+    font-size:clamp(28px, calc(var(--unit) * 0.09), 70px);
     font-weight:bold;
     z-index:50;
     background:white;
-    padding:6px 14px;
+    padding:4px 12px;
     border-radius:12px;
     box-shadow:0 3px 10px rgba(0,0,0,0.2);
-    user-select:none;
+    pointer-events:none;
 }
 
 #leftNum{
-    left:12px;
+    left:calc(10px + env(safe-area-inset-left));
     color:#2d89ef;
 }
 
 #rightNum{
-    right:12px;
+    right:calc(10px + env(safe-area-inset-right));
     color:#ff5722;
+}
+
+/* centre divider hint */
+#divider{
+    position:absolute;
+    left:50%;
+    top:0;
+    bottom:0;
+    width:0;
+    border-left:2px dashed rgba(0,0,0,0.12);
+    z-index:0;
+    pointer-events:none;
 }
 
 /* ---------- CROCODILE ---------- */
 #croc{
     position:absolute;
-    left:50%;
-    top:55%;
-    transform:translate(-50%,-50%);
+    left:0;
+    top:0;
     z-index:60;
     cursor:grab;
     touch-action:none;
     text-align:center;
-    will-change:left,top;
-    user-select:none;
+    will-change:transform;
 }
 
-#croc img{
-    width:clamp(120px,32vw,200px);
-    display:block;
+/* all crocodile images are stacked and cross-faded,
+   so swapping never flickers or restarts a download */
+#stage{
+    display:grid;
+    width:clamp(110px, calc(var(--unit) * 0.34), 220px);
     pointer-events:none;
+}
+
+#stage img{
+    grid-area:1 / 1;
+    width:100%;
+    height:auto;
+    display:block;
+    opacity:0;
+    transition:opacity .28s ease;
+    pointer-events:none;
+    -webkit-user-drag:none;
+}
+
+#stage img.on{
+    opacity:1;
 }
 
 #label{
     font-weight:bold;
-    font-size:clamp(13px,3.5vw,16px);
+    font-size:clamp(13px, 3.5vw, 18px);
     pointer-events:none;
+    min-height:1.3em;
+    transition:opacity .2s ease;
+}
+
+#label.swap{
+    opacity:0;
+}
+
+/* ---------- TOOLBAR ---------- */
+.toolbar{
+    flex:0 0 auto;
+    display:flex;
+    gap:6px;
+    padding:8px;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom));
+    padding-left:calc(8px + env(safe-area-inset-left));
+    padding-right:calc(8px + env(safe-area-inset-right));
+    background:white;
+    z-index:100;
+    box-shadow:0 -2px 10px rgba(0,0,0,0.1);
+}
+
+.toolbar button,
+.toolbar a{
+    flex:1 1 0;
+    min-width:0;
+    padding:12px 6px;
+    border:none;
+    border-radius:10px;
+    background:#2d89ef;
+    color:white;
+    text-decoration:none;
+    font-family:inherit;
+    font-size:clamp(12px, 3.2vw, 15px);
+    text-align:center;
+    cursor:pointer;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    transition:background .15s, transform .1s;
+}
+
+.toolbar button:active,
+.toolbar a:active{
+    background:#1c6fd1;
+    transform:scale(0.96);
+}
+
+.toolbar button.active{
+    background:#0b4fa8;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,0.5);
+}
+
+@media (prefers-reduced-motion:reduce){
+    #stage img, #label, .counter, .toolbar button{ transition:none; }
+    .counter.pop{ animation:none; }
 }
 </style>
 </head>
@@ -152,6 +223,7 @@ canvas{
 <!-- ---------- WORKSPACE ---------- -->
 <div id="workspace">
 
+    <div id="divider"></div>
     <canvas id="canvas"></canvas>
 
     <div id="leftNum" class="numBox">0</div>
@@ -159,18 +231,23 @@ canvas{
 
     <!-- CROCODILE -->
     <div id="croc">
-        <img id="crocImg" src="images/a.gif">
+        <div id="stage">
+            <img data-state="normal"  src="images/a.gif" alt="" class="on" draggable="false">
+            <img data-state="greater" src="images/c.gif" alt="" draggable="false">
+            <img data-state="less"    src="images/b.gif" alt="" draggable="false">
+            <img data-state="equal"   src="images/d.gif" alt="" draggable="false">
+        </div>
         <div id="label">NORMAL</div>
     </div>
 
 </div>
 
-<!-- ---------- TOOLBAR (BOTTOM) ---------- -->
+<!-- ---------- TOOLBAR ---------- -->
 <div class="toolbar">
-    <button onclick="setMode('draw')">✏️សរសេរ</button>
-    <button onclick="setMode('erase')">🧽លុប</button>
-    <button onclick="clearCanvas()">🧹សម្អាត</button>
-    <button onclick="addCounter()">➕វត្ថុ</button>
+    <button id="btnDraw"  onclick="setMode('draw')"  class="active">✏️ សរសេរ</button>
+    <button id="btnErase" onclick="setMode('erase')">🧽 លុប</button>
+    <button onclick="clearCanvas()">🧹 សម្អាត</button>
+    <button onclick="addCounter()">➕ វត្ថុ</button>
     <a href="../index.html">🏡 Home</a>
 </div>
 
@@ -181,8 +258,9 @@ const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
 const croc = document.getElementById("croc");
-const crocImg = document.getElementById("crocImg");
 const label = document.getElementById("label");
+const stageImgs = {};
+document.querySelectorAll("#stage img").forEach(img => stageImgs[img.dataset.state] = img);
 
 const leftNum = document.getElementById("leftNum");
 const rightNum = document.getElementById("rightNum");
@@ -190,17 +268,61 @@ const rightNum = document.getElementById("rightNum");
 let counters = [];
 let mode = "draw";
 
-/* ============================================================
-   CANVAS SETUP (crisp on high-DPI screens, keeps drawing on resize)
-   ============================================================ */
-let dpr = Math.max(window.devicePixelRatio || 1, 1);
+/* Positions are stored as fractions (0-1) of the workspace, measured at the
+   CENTER of each element. That keeps everything in the same relative spot
+   when the screen rotates or resizes. */
+const crocPos = { nx: 0.5, ny: 0.55 };
 
-function resize(){
+let W = 0, H = 0;
+
+/* ============================================================
+   LAYOUT — one function places every element from its fractions
+   ============================================================ */
+function clamp(v, a, b){ return Math.min(Math.max(v, a), b); }
+
+function placeEl(el, nx, ny){
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const x = nx * W - w / 2;
+    const y = ny * H - h / 2;
+    el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+}
+
+function layoutAll(){
+    W = workspace.clientWidth;
+    H = workspace.clientHeight;
+
+    counters.forEach(c => placeEl(c, c._nx, c._ny));
+    placeEl(croc, crocPos.nx, crocPos.ny);
+}
+
+/* keep an element's center inside the workspace */
+function limitCenter(el, nx, ny){
+    const mx = (el.offsetWidth / 2) / W;
+    const my = (el.offsetHeight / 2) / H;
+    return {
+        nx: clamp(nx, mx, 1 - mx),
+        ny: clamp(ny, my, 1 - my)
+    };
+}
+
+/* ============================================================
+   CANVAS (crisp on high-DPI screens, drawing survives resize)
+   ============================================================ */
+let dpr = 1;
+
+function resizeCanvas(){
     const w = workspace.clientWidth;
     const h = workspace.clientHeight;
+    if(!w || !h) return;
 
-    // snapshot current drawing so a resize / orientation change / on-screen
-    // keyboard toggle doesn't wipe out what's already been drawn
+    const newDpr = Math.max(window.devicePixelRatio || 1, 1);
+    const newW = Math.round(w * newDpr);
+    const newH = Math.round(h * newDpr);
+
+    if(newW === canvas.width && newH === canvas.height) return;
+
+    // keep what has been drawn (at its original size, not stretched)
     let snapshot = null;
     if(canvas.width > 0 && canvas.height > 0){
         snapshot = document.createElement("canvas");
@@ -209,63 +331,93 @@ function resize(){
         snapshot.getContext("2d").drawImage(canvas, 0, 0);
     }
 
-    dpr = Math.max(window.devicePixelRatio || 1, 1);
-
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+    dpr = newDpr;
+    canvas.width = newW;
+    canvas.height = newH;
     canvas.style.width = w + "px";
     canvas.style.height = h + "px";
 
+    if(snapshot){
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(snapshot, 0, 0);
+    }
+
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.lineJoin = "round";
-
-    if(snapshot){
-        ctx.drawImage(snapshot, 0, 0, snapshot.width, snapshot.height, 0, 0, w, h);
-    }
+    ctx.lineCap = "round";
 }
-resize();
 
-let resizeTimer = null;
-window.addEventListener("resize", ()=>{
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(resize, 100);
-});
+function onResize(){
+    resizeCanvas();
+    layoutAll();
+    updateCounts();
+}
 
-/* ---------- DRAWING (pointer events = smooth on mouse, pen & touch) ---------- */
+let resizeRaf = 0;
+function scheduleResize(){
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(onResize);
+}
+
+window.addEventListener("resize", scheduleResize);
+window.addEventListener("orientationchange", scheduleResize);
+if(window.visualViewport) window.visualViewport.addEventListener("resize", scheduleResize);
+if("ResizeObserver" in window) new ResizeObserver(scheduleResize).observe(workspace);
+
+/* ============================================================
+   DRAWING (pointer events = mouse, pen and touch)
+   ============================================================ */
 let drawing = false;
 let lastX = 0, lastY = 0;
 
 function getPos(e){
     const r = canvas.getBoundingClientRect();
-    return {
-        x: e.clientX - r.left,
-        y: e.clientY - r.top
-    };
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+function applyBrush(){
+    if(mode === "erase"){
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.lineWidth = 28;
+        ctx.strokeStyle = "#000";
+        ctx.fillStyle = "#000";
+    }else{
+        ctx.globalCompositeOperation = "source-over";
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#000";
+        ctx.fillStyle = "#000";
+    }
 }
 
 canvas.addEventListener("pointerdown", (e)=>{
     drawing = true;
     canvas.setPointerCapture(e.pointerId);
+
     const p = getPos(e);
     lastX = p.x;
     lastY = p.y;
+
+    applyBrush();
+
+    // a single tap leaves a dot
     ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
+    ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+    ctx.fill();
 });
 
 canvas.addEventListener("pointermove", (e)=>{
     if(!drawing) return;
 
-    // use coalesced events for a smoother, higher-resolution line
     const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    applyBrush();
 
-    ctx.lineCap = "round";
-    ctx.lineWidth = mode === "erase" ? 25 : 3;
-    ctx.strokeStyle = mode === "erase" ? "#eef3f7" : "#000";
-
-    for(const ev of events){
+    ctx.beginPath();
+    ctx.moveTo(lastX, lastY);
+    for(const ev of (events.length ? events : [e])){
         const p = getPos(ev);
         ctx.lineTo(p.x, p.y);
+        lastX = p.x;
+        lastY = p.y;
     }
     ctx.stroke();
 });
@@ -277,19 +429,23 @@ function stopDraw(e){
 }
 canvas.addEventListener("pointerup", stopDraw);
 canvas.addEventListener("pointercancel", stopDraw);
-canvas.addEventListener("pointerleave", stopDraw);
 
 function setMode(m){
     mode = m;
+    document.getElementById("btnDraw").classList.toggle("active", m === "draw");
+    document.getElementById("btnErase").classList.toggle("active", m === "erase");
 }
 
 function clearCanvas(){
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
 }
 
 /* ============================================================
-   COUNTS — throttled with requestAnimationFrame so dragging
-   never triggers layout work more than once per frame
+   COUNTS — throttled with requestAnimationFrame
    ============================================================ */
 let countsQueued = false;
 function updateCounts(){
@@ -300,72 +456,56 @@ function updateCounts(){
 
         let left = 0;
         let right = 0;
-        const mid = workspace.clientWidth / 2;
 
         counters.forEach(c=>{
-            if(c._x < mid) left++;
+            if(c._nx < 0.5) left++;
             else right++;
         });
 
-        leftNum.textContent = left;
-        rightNum.textContent = right;
+        if(leftNum.textContent !== String(left)) leftNum.textContent = left;
+        if(rightNum.textContent !== String(right)) rightNum.textContent = right;
 
         updateCroc(left, right);
     });
 }
 
-/* ---------- COUNTERS ---------- */
+/* ============================================================
+   COUNTERS
+   ============================================================ */
 function addCounter(){
     const c = document.createElement("div");
-    c.className = "counter";
-
-    const startX = 100 + Math.random() * 300;
-    const startY = 150 + Math.random() * 250;
-
-    c._x = startX;
-    c._y = startY;
-    c.style.left = startX + "px";
-    c.style.top = startY + "px";
+    c.className = "counter pop";
 
     workspace.appendChild(c);
+
+    // spawn somewhere in the middle band of the screen, on either side
+    c._nx = 0.12 + Math.random() * 0.76;
+    c._ny = 0.25 + Math.random() * 0.5;
+
+    const lim = limitCenter(c, c._nx, c._ny);
+    c._nx = lim.nx;
+    c._ny = lim.ny;
+
+    placeEl(c, c._nx, c._ny);
     counters.push(c);
+
+    c.addEventListener("animationend", ()=> c.classList.remove("pop"), { once:true });
 
     makeDrag(c);
     updateCounts();
 }
 
-/* ---------- DRAG + DELETE (unified pointer events) ---------- */
+/* ---------- DRAG + DOUBLE-TAP DELETE ---------- */
 function makeDrag(el){
 
-    let ox = 0, oy = 0;
+    let dx = 0, dy = 0;     // pointer offset from the element's center (px)
     let dragging = false;
     let lastTap = 0;
-    let moved = false;
 
     function deleteCounter(){
         counters = counters.filter(x => x !== el);
         el.remove();
         updateCounts();
-    }
-
-    function onMove(e){
-        if(!dragging) return;
-        moved = true;
-
-        const x = e.clientX - ox;
-        const y = e.clientY - oy;
-
-        el._x = x;
-        el._y = y;
-        el.style.left = x + "px";
-        el.style.top = y + "px";
-
-        updateCounts();
-    }
-
-    function onUp(e){
-        dragging = false;
-        try{ el.releasePointerCapture(e.pointerId); }catch(err){}
     }
 
     el.addEventListener("pointerdown", (e)=>{
@@ -375,57 +515,94 @@ function makeDrag(el){
             return;
         }
         lastTap = now;
-        moved = false;
 
         const r = el.getBoundingClientRect();
-        ox = e.clientX - r.left;
-        oy = e.clientY - r.top;
+        dx = e.clientX - (r.left + r.width / 2);
+        dy = e.clientY - (r.top + r.height / 2);
 
         dragging = true;
+        el.classList.add("dragging");
         el.setPointerCapture(e.pointerId);
     });
 
-    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointermove", (e)=>{
+        if(!dragging) return;
+
+        const wr = workspace.getBoundingClientRect();
+        const cx = e.clientX - dx - wr.left;
+        const cy = e.clientY - dy - wr.top;
+
+        const lim = limitCenter(el, cx / W, cy / H);
+        el._nx = lim.nx;
+        el._ny = lim.ny;
+
+        placeEl(el, el._nx, el._ny);
+        updateCounts();
+    });
+
+    function onUp(e){
+        dragging = false;
+        el.classList.remove("dragging");
+        try{ el.releasePointerCapture(e.pointerId); }catch(err){}
+    }
+
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointercancel", onUp);
 }
 
-/* ---------- CROCODILE ---------- */
+/* ============================================================
+   CROCODILE — cross-fade between pre-loaded images,
+   and only touch the DOM when the state actually changes
+   ============================================================ */
+const STATES = {
+    normal:  { text: "NORMAL" },
+    greater: { text: ">" },
+    less:    { text: "<" },
+    equal:   { text: "=" }
+};
+
+let currentState = "normal";
+let labelTimer = null;
+
+function setCrocState(state){
+    if(state === currentState) return;
+    currentState = state;
+
+    // cross-fade: new image fades in while the old one fades out
+    for(const key in stageImgs){
+        stageImgs[key].classList.toggle("on", key === state);
+    }
+
+    // label fades out, swaps text, fades back in
+    clearTimeout(labelTimer);
+    label.classList.add("swap");
+    labelTimer = setTimeout(()=>{
+        label.textContent = STATES[state].text;
+        label.classList.remove("swap");
+    }, 140);
+}
+
 function updateCroc(left, right){
 
-    const crocX = croc.offsetLeft;
-    const active = crocX > workspace.clientWidth * 0.4 && crocX < workspace.clientWidth * 0.6;
+    // the crocodile only "reads" the counters when it sits near the middle
+    const active = crocPos.nx > 0.4 && crocPos.nx < 0.6;
 
-    if(!active){
-        crocImg.src = "images/a.gif";
-        label.textContent = "NORMAL";
-        return;
-    }
-
-    if(left > right){
-        crocImg.src = "images/c.gif";
-        label.textContent = ">";
-    }
-    else if(right > left){
-        crocImg.src = "images/b.gif";
-        label.textContent = "<";
-    }
-    else{
-        crocImg.src = "images/d.gif";
-        label.textContent = "=";
-    }
+    if(!active)            setCrocState("normal");
+    else if(left > right)  setCrocState("greater");
+    else if(right > left)  setCrocState("less");
+    else                   setCrocState("equal");
 }
 
 /* ---------- CROCODILE DRAG ---------- */
 let dragCroc = false;
-let cox = 0, coy = 0;
+let cdx = 0, cdy = 0;
 
 croc.addEventListener("pointerdown", (e)=>{
     dragCroc = true;
 
     const r = croc.getBoundingClientRect();
-    cox = e.clientX - r.left;
-    coy = e.clientY - r.top;
+    cdx = e.clientX - (r.left + r.width / 2);
+    cdy = e.clientY - (r.top + r.height / 2);
 
     croc.setPointerCapture(e.pointerId);
     croc.style.cursor = "grabbing";
@@ -434,23 +611,36 @@ croc.addEventListener("pointerdown", (e)=>{
 croc.addEventListener("pointermove", (e)=>{
     if(!dragCroc) return;
 
-    croc.style.left = (e.clientX - cox) + "px";
-    croc.style.top = (e.clientY - coy) + "px";
-    croc.style.transform = "none";
+    const wr = workspace.getBoundingClientRect();
+    const cx = e.clientX - cdx - wr.left;
+    const cy = e.clientY - cdy - wr.top;
 
+    const lim = limitCenter(croc, cx / W, cy / H);
+    crocPos.nx = lim.nx;
+    crocPos.ny = lim.ny;
+
+    placeEl(croc, crocPos.nx, crocPos.ny);
     updateCounts();
 });
 
 function stopCroc(e){
     dragCroc = false;
     croc.style.cursor = "grab";
-    try{
-        croc.releasePointerCapture(e.pointerId);
-    }catch(err){}
+    try{ croc.releasePointerCapture(e.pointerId); }catch(err){}
 }
 
 croc.addEventListener("pointerup", stopCroc);
 croc.addEventListener("pointercancel", stopCroc);
+
+/* ---------- START ---------- */
+resizeCanvas();
+layoutAll();
+updateCounts();
+
+// the crocodile's size depends on its images, so place it again once they load
+Object.values(stageImgs).forEach(img=>{
+    if(!img.complete) img.addEventListener("load", layoutAll, { once:true });
+});
 
 </script>
 
