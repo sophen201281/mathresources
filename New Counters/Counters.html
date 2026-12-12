@@ -1,583 +1,493 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>បូកចំនួនដដែល វិធីគុណមានលក្ខណៈត្រឡប់</title>
-
 <style>
-
 * {
-
     box-sizing: border-box;
-
     touch-action: none;
-
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
 }
-
+html, body {
+    height: 100%;
+}
 body {
-
     margin: 0;
-
     overflow: hidden;
-
     background: #ececec;
-
-    font-family: Arial, sans-serif;
-
+    font-family: Arial, "Khmer OS", "Noto Sans Khmer", sans-serif;
+    --cell: 40px;
+    --counter: 36px;
 }
 
 /* TOOLBAR */
-
 #toolbar {
-
     position: fixed;
-
-    bottom: 10px;
-
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     left: 50%;
-
     transform: translateX(-50%);
-
     z-index: 5000;
-
     display: flex;
-
-    gap: 10px;
-
-    flex-wrap: nowrap;
-
-    white-space: nowrap;
-
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    max-width: 96vw;
 }
-
 button, .home-btn {
-
     padding: 10px 14px;
-
     border: none;
-
     border-radius: 10px;
-
     background: green;
-
     color: white;
-
-    font-size: 15px;
-
+    font-family: inherit;
+    font-size: clamp(12px, 3.6vw, 15px);
     text-decoration: none;
-
+    white-space: nowrap;
+}
+@media (max-width: 420px) {
+    button, .home-btn { padding: 8px 10px; }
 }
 
 /* CANVAS */
-
 #drawCanvas {
-
     position: fixed;
-
     inset: 0;
-
+    width: 100%;
+    height: 100%;
     z-index: 1;
-
 }
 
-/* BOARD */
-
+/* BOARD (size is set from JS so it scales with the screen) */
 #board {
-
     position: absolute;
-
-    width: 360px;
-
-    height: 260px;
-
+    width: calc(var(--cell) * 9);
+    height: calc(var(--cell) * 6.5);
     left: 50%;
-
     top: 50%;
-
     transform: translate(-50%, -50%) rotate(0deg);
-
     transform-origin: center center;
-
     border: 4px solid #333;
-
     border-radius: 14px;
-
     background:
-
         linear-gradient(to right, #d0d0d0 1px, transparent 1px),
-
         linear-gradient(to bottom, #d0d0d0 1px, transparent 1px);
-
-    background-size: 40px 40px;
-
+    background-size: var(--cell) var(--cell);
     background-color: white;
-
     box-shadow: 0 8px 20px rgba(0,0,0,0.2);
-
     z-index: 20;
-
 }
 
 /* HEADER */
-
 #boardHeader {
-
     position: absolute;
-
     top: 0;
-
     left: 0;
-
     width: 100%;
-
-    height: 36px;
-
+    height: calc(var(--cell) * 0.9);
+    min-height: 24px;
     background: rgba(0,0,0,0.08);
-
     border-radius: 10px 10px 0 0;
-
     display: flex;
-
     align-items: center;
-
     justify-content: center;
-
     font-size: 14px;
-
     font-weight: bold;
-
 }
 
 /* ROTATE */
-
 #rotateHandle {
-
     position: absolute;
-
     width: 46px;
-
     height: 46px;
-
     border-radius: 50%;
-
     background: #ff9800;
-
     right: -23px;
-
     top: -23px;
-
     display: flex;
-
     align-items: center;
-
     justify-content: center;
-
     color: white;
-
     font-size: 22px;
-
     font-weight: bold;
-
+}
+@media (max-width: 420px) {
+    #rotateHandle {
+        width: 40px;
+        height: 40px;
+        right: -16px;
+        top: -16px;
+        font-size: 20px;
+    }
 }
 
 /* COUNTERS */
-
 .counter {
-
     position: absolute;
-
-    width: 36px;
-
-    height: 36px;
-
+    width: var(--counter);
+    height: var(--counter);
     background: #4caf50;
-
     border: 2px solid #222;
-
     border-radius: 8px;
-
 }
-
 #board .counter { z-index: 50; }
-
 body > .counter { z-index: 100; }
-
 </style>
-
 </head>
-
 <body>
 
 <!-- TOOLBAR -->
-
 <div id="toolbar">
-
     <button id="addCounter">វត្ថុសម្រាប់រាប់</button>
-
     <button id="drawBtn">សរសេរ</button>
-
     <button id="eraseBtn">លុប</button>
-
     <button id="clearBtn">សម្អាត</button>
-
     <a href="../index.html" class="home-btn">🏡Home</a>
-
 </div>
 
 <canvas id="drawCanvas"></canvas>
 
 <div id="board">
-
     <div id="boardHeader"></div>
-
     <div id="rotateHandle">⟳</div>
-
 </div>
 
 <script>
-
+/* ---------- CANVAS (smooth drawing) ---------- */
 const canvas = document.getElementById("drawCanvas");
-
 const ctx = canvas.getContext("2d");
 
 function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = innerWidth, h = innerHeight;
 
-    canvas.width = innerWidth;
+    // keep existing drawing when the window is resized
+    let old = null;
+    if (canvas.width && canvas.height) {
+        old = document.createElement("canvas");
+        old.width = canvas.width;
+        old.height = canvas.height;
+        old.getContext("2d").drawImage(canvas, 0, 0);
+    }
 
-    canvas.height = innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
 
+    if (old) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(old, 0, 0);
+        ctx.restore();
+    }
 }
-
 resizeCanvas();
 
-window.addEventListener("resize", resizeCanvas);
-
 let drawing = false;
-
 let drawMode = true;
+let last = null;      // last raw point
+let lastMid = null;   // last midpoint (curve start)
 
 document.getElementById("drawBtn").onclick = () => drawMode = true;
-
 document.getElementById("eraseBtn").onclick = () => drawMode = false;
+document.getElementById("clearBtn").onclick = () => {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+};
 
-document.getElementById("clearBtn").onclick =
-
-    () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+function applyPen() {
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (drawMode) {
+        ctx.globalCompositeOperation = "source-over";
+        ctx.strokeStyle = "black";
+        ctx.fillStyle = "black";
+        ctx.lineWidth = 3;
+    } else {
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.strokeStyle = "black";
+        ctx.fillStyle = "black";
+        ctx.lineWidth = 18;
+    }
+}
 
 canvas.addEventListener("pointerdown", e => {
-
     drawing = true;
+    canvas.setPointerCapture(e.pointerId);
+    applyPen();
+    last = { x: e.clientX, y: e.clientY };
+    lastMid = last;
 
+    // dot for a single tap
     ctx.beginPath();
-
-    ctx.moveTo(e.clientX, e.clientY);
-
+    ctx.arc(last.x, last.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+    ctx.fill();
 });
 
 canvas.addEventListener("pointermove", e => {
-
     if (!drawing) return;
-
-    ctx.lineCap = "round";
-
-    if (drawMode) {
-
-        ctx.globalCompositeOperation = "source-over";
-
-        ctx.strokeStyle = "black";
-
-        ctx.lineWidth = 3;
-
-    } else {
-
-        ctx.globalCompositeOperation = "destination-out";
-
-        ctx.lineWidth = 18;
-
+    // use every sampled point for a smoother line
+    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    ctx.beginPath();
+    ctx.moveTo(lastMid.x, lastMid.y);
+    for (const ev of (events.length ? events : [e])) {
+        const p = { x: ev.clientX, y: ev.clientY };
+        const mid = { x: (last.x + p.x) / 2, y: (last.y + p.y) / 2 };
+        ctx.quadraticCurveTo(last.x, last.y, mid.x, mid.y);
+        last = p;
+        lastMid = mid;
     }
-
-    ctx.lineTo(e.clientX, e.clientY);
-
     ctx.stroke();
-
 });
 
-window.addEventListener("pointerup", () => drawing = false);
+function endDraw() {
+    if (!drawing) return;
+    drawing = false;
+    // finish the curve to the last point
+    ctx.beginPath();
+    ctx.moveTo(lastMid.x, lastMid.y);
+    ctx.lineTo(last.x, last.y);
+    ctx.stroke();
+    ctx.globalCompositeOperation = "source-over";
+}
+canvas.addEventListener("pointerup", endDraw);
+canvas.addEventListener("pointercancel", endDraw);
 
-/* BOARD */
-
+/* ---------- BOARD ---------- */
 const board = document.getElementById("board");
-
 const header = document.getElementById("boardHeader");
-
 const rotateHandle = document.getElementById("rotateHandle");
+const toolbar = document.getElementById("toolbar");
 
 let boardX = innerWidth / 2;
-
 let boardY = innerHeight / 2;
-
 let rotation = 0;
+let cell = 40;
 
 function updateBoard() {
-
     board.style.left = boardX + "px";
-
     board.style.top = boardY + "px";
-
-    board.style.transform =
-
-        `translate(-50%,-50%) rotate(${rotation}deg)`;
-
+    board.style.transform = `translate(-50%,-50%) rotate(${rotation}deg)`;
 }
 
-updateBoard();
+/* Size the board + counters to fit the screen */
+function computeCell() {
+    const byWidth = (innerWidth * 0.9) / 9;
+    const byHeight = (innerHeight * 0.5) / 6.5;
+    return Math.max(20, Math.min(40, Math.floor(Math.min(byWidth, byHeight))));
+}
+
+function applyLayout() {
+    const newCell = computeCell();
+    if (newCell !== cell) {
+        const k = newCell / cell;
+        board.querySelectorAll(".counter").forEach(c => {
+            c.style.left = (parseFloat(c.style.left) * k) + "px";
+            c.style.top = (parseFloat(c.style.top) * k) + "px";
+        });
+        cell = newCell;
+        document.body.style.setProperty("--cell", cell + "px");
+        document.body.style.setProperty("--counter", (cell - 4) + "px");
+    }
+    // keep board on screen
+    boardX = Math.min(Math.max(boardX, 0), innerWidth);
+    boardY = Math.min(Math.max(boardY, 0), innerHeight);
+    updateBoard();
+}
+
+document.body.style.setProperty("--cell", cell + "px");
+document.body.style.setProperty("--counter", (cell - 4) + "px");
+applyLayout();
+
+window.addEventListener("resize", () => {
+    resizeCanvas();
+    applyLayout();
+});
 
 /* MOVE BOARD */
-
 let moving = false;
-
 let offsetX = 0;
-
 let offsetY = 0;
 
 header.addEventListener("pointerdown", e => {
-
     moving = true;
-
     offsetX = e.clientX - boardX;
-
     offsetY = e.clientY - boardY;
-
 });
 
 window.addEventListener("pointermove", e => {
-
     if (!moving) return;
-
-    boardX = e.clientX - offsetX;
-
-    boardY = e.clientY - offsetY;
-
+    boardX = Math.min(Math.max(e.clientX - offsetX, 0), innerWidth);
+    boardY = Math.min(Math.max(e.clientY - offsetY, 0), innerHeight);
     updateBoard();
-
 });
-
 window.addEventListener("pointerup", () => moving = false);
+window.addEventListener("pointercancel", () => moving = false);
 
 /* ROTATE BOARD */
-
 let rotating = false;
-
 let startAngle = 0;
-
 let startRotation = 0;
 
-rotateHandle.addEventListener("pointerdown", e => {
-
-    rotating = true;
-
+function boardCenter() {
     const rect = board.getBoundingClientRect();
+    return { cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2 };
+}
 
-    const cx = rect.left + rect.width / 2;
-
-    const cy = rect.top + rect.height / 2;
-
+rotateHandle.addEventListener("pointerdown", e => {
+    rotating = true;
+    const { cx, cy } = boardCenter();
     startAngle = Math.atan2(e.clientY - cy, e.clientX - cx);
-
     startRotation = rotation;
-
 });
 
 window.addEventListener("pointermove", e => {
-
     if (!rotating) return;
-
-    const rect = board.getBoundingClientRect();
-
-    const cx = rect.left + rect.width / 2;
-
-    const cy = rect.top + rect.height / 2;
-
+    const { cx, cy } = boardCenter();
     const angle = Math.atan2(e.clientY - cy, e.clientX - cx);
-
     rotation = startRotation + (angle - startAngle) * 180 / Math.PI;
-
     updateBoard();
-
 });
-
 window.addEventListener("pointerup", () => rotating = false);
+window.addEventListener("pointercancel", () => rotating = false);
 
-/* COUNTERS */
-
+/* ---------- COUNTERS ---------- */
 let counterId = 0;
 
+function counterSize() { return cell - 4; }
+
 function getSafeCounterY() {
-
-    const boardRect = document.getElementById("board").getBoundingClientRect();
-
+    const boardRect = board.getBoundingClientRect();
     return boardRect.bottom + 40;
-
 }
 
-document.getElementById("addCounter").onclick = () => {
-
-    const startX = 60;
-
-    const spacing = 60;
-
-    const perRow = Math.max(1, Math.floor((window.innerWidth - 120) / spacing));
+function spawnCounter() {
+    const size = counterSize();
+    const spacing = size + 24;
+    const startX = Math.min(60, Math.max(10, innerWidth * 0.05));
+    const perRow = Math.max(1, Math.floor((innerWidth - startX * 2) / spacing));
+    const row = Math.floor(counterId / perRow);
 
     const x = startX + (counterId % perRow) * spacing;
+    let y = getSafeCounterY() + row * spacing;
 
-    const y = getSafeCounterY();
+    // keep it above the toolbar and on screen
+    const maxY = toolbar.getBoundingClientRect().top - size - 8;
+    y = Math.max(0, Math.min(y, maxY));
 
     createCounter(x, y);
+}
 
-};
+document.getElementById("addCounter").onclick = spawnCounter;
 
 function createCounter(x, y) {
-
     const c = document.createElement("div");
-
     c.className = "counter";
-
     c.style.left = x + "px";
-
     c.style.top = y + "px";
-
     document.body.appendChild(c);
-
     makeDraggable(c);
-
     counterId++;
-
 }
 
 /* DRAG + DOUBLE TAP DELETE */
-
 function makeDraggable(el) {
-
     let dragging = false;
-
-    let offsetX = 0;
-
-    let offsetY = 0;
-
+    let moved = false;
+    let offX = 0;
+    let offY = 0;
     let lastTap = 0;
 
     el.addEventListener("pointerdown", e => {
-
+        e.preventDefault();
         dragging = true;
+        moved = false;
 
-        const rect = el.getBoundingClientRect();
-
-        offsetX = e.clientX - rect.left;
-
-        offsetY = e.clientY - rect.top;
-
-        el.setPointerCapture(e.pointerId);
-
+        // lift the counter out of the board so it follows the finger
+        // exactly (works even when the board is rotated)
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        if (el.parentElement !== document.body) {
+            document.body.appendChild(el);
+            el.style.left = (cx - el.offsetWidth / 2) + "px";
+            el.style.top = (cy - el.offsetHeight / 2) + "px";
+        }
+        const r2 = el.getBoundingClientRect();
+        offX = e.clientX - r2.left;
+        offY = e.clientY - r2.top;
     });
 
-    el.addEventListener("pointermove", e => {
-
+    window.addEventListener("pointermove", e => {
         if (!dragging) return;
-
-        const x = e.clientX - offsetX;
-
-        const y = e.clientY - offsetY;
-
-        el.style.left = x + "px";
-
-        el.style.top = y + "px";
-
+        moved = true;
+        el.style.left = (e.clientX - offX) + "px";
+        el.style.top = (e.clientY - offY) + "px";
     });
 
-    el.addEventListener("pointerup", (e) => {
-
+    function release() {
+        if (!dragging) return;
         dragging = false;
 
-        // 🔥 DOUBLE TAP DELETE
-
+        // DOUBLE TAP DELETE
         const now = Date.now();
-
-        if (now - lastTap < 300) {
-
+        if (!moved && now - lastTap < 300) {
             el.remove();
-
             return;
-
         }
-
         lastTap = now;
 
         attach(el);
-
-    });
-
+    }
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
 }
 
-/* ATTACH TO BOARD */
-
+/* ATTACH TO BOARD (snaps to grid, handles rotation) */
 function attach(el) {
-
-    const boardRect = board.getBoundingClientRect();
-
+    const br = board.getBoundingClientRect();
     const r = el.getBoundingClientRect();
+    const px = r.left + r.width / 2;
+    const py = r.top + r.height / 2;
 
-    const cx = r.left + r.width / 2;
+    // point relative to board centre, then undo the board rotation
+    const a = -rotation * Math.PI / 180;
+    const dx = px - (br.left + br.width / 2);
+    const dy = py - (br.top + br.height / 2);
+    const rx = dx * Math.cos(a) - dy * Math.sin(a);
+    const ry = dx * Math.sin(a) + dy * Math.cos(a);
 
-    const cy = r.top + r.height / 2;
+    const w = board.clientWidth;
+    const h = board.clientHeight;
+    const lx = rx + w / 2;
+    const ly = ry + h / 2;
 
-    const inside =
-
-        cx > boardRect.left &&
-
-        cx < boardRect.right &&
-
-        cy > boardRect.top &&
-
-        cy < boardRect.bottom;
+    const inside = lx > 0 && lx < w && ly > 0 && ly < h;
 
     if (inside) {
-
-        const grid = 40;
-
-        const size = 36;
-
-        const lx = cx - boardRect.left;
-
-        const ly = cy - boardRect.top;
-
-        const sx = Math.round(lx / grid) * grid - size / 2;
-
-        const sy = Math.round(ly / grid) * grid - size / 2;
+        const size = counterSize();
+        let sx = Math.round(lx / cell) * cell - size / 2;
+        let sy = Math.round(ly / cell) * cell - size / 2;
+        sx = Math.min(Math.max(sx, 0), w - size);
+        sy = Math.min(Math.max(sy, 0), h - size);
 
         board.appendChild(el);
-
         el.style.left = sx + "px";
-
         el.style.top = sy + "px";
-
     }
-
 }
 
 /* START */
-
-createCounter(60, getSafeCounterY());
-
-createCounter(120, getSafeCounterY());
-
+spawnCounter();
+spawnCounter();
 </script>
-
 </body>
-
 </html>
