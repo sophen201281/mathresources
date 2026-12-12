@@ -2,22 +2,32 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
 <title>Canvas + Counters + Hand Toss</title>
 <style>
 *{
   box-sizing:border-box;
   touch-action:none;
   font-family:Arial, sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;
+  user-select:none;
 }
-body{
+html,body{
   margin:0;
+  width:100%;
+  height:100%;
   overflow:hidden;
   background:#eef2f7;
+  overscroll-behavior:none;
+}
+:root{
+  --cs:52px;                              /* counter size (set by JS) */
+  --hw:clamp(72px, 22vmin, 130px);        /* hand width */
 }
 /* ================= CANVAS ================= */
 #drawCanvas{
-  position:absolute;
+  position:fixed;
   top:0;
   left:0;
   width:100%;
@@ -25,24 +35,56 @@ body{
   background:white;
   z-index:1;
 }
+/* ================= THROW ZONE ================= */
+#throwZone{
+  position:fixed;
+  border:3px dashed #9db0d6;
+  border-radius:18px;
+  background:rgba(74,108,247,0.05);
+  z-index:2;
+  pointer-events:none;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+}
+#throwZone span{
+  margin-top:4px;
+  padding:2px 10px;
+  font-size:clamp(11px, 2.4vmin, 15px);
+  color:#7b8db8;
+  background:#ffffffcc;
+  border-radius:10px;
+}
 /* ================= COUNTERS ================= */
 #counterLayer{
-  position:absolute;
+  position:fixed;
   top:0;
   left:0;
   width:100%;
   height:100%;
-  z-index:3;
+  z-index:25;
   pointer-events:none;
 }
 .counter{
-  width:52px;
-  height:52px;
+  width:var(--cs);
+  height:var(--cs);
   position:absolute;
   border-radius:8px;
   border:2px solid #222;
   pointer-events:auto;
   cursor:grab;
+  will-change:transform;
+}
+.counter.resting,
+.counter.flying{
+  pointer-events:none;       /* taps pass through to the hand */
+}
+.counter.resting{
+  box-shadow:0 2px 4px rgba(0,0,0,0.35);
+}
+.counter.held{
+  cursor:grabbing;
+  box-shadow:0 6px 12px rgba(0,0,0,0.3);
 }
 .counter-inner{
   width:100%;
@@ -57,6 +99,7 @@ body{
   height:100%;
   border-radius:6px;
   backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
 }
 .front{
   background:red;
@@ -67,7 +110,7 @@ body{
 }
 /* ================= CONTROLS ================= */
 #controls{
-  position:absolute;
+  position:fixed;
   bottom:0;
   left:0;
   width:100%;
@@ -75,158 +118,450 @@ body{
   flex-wrap:wrap;
   gap:8px;
   padding:10px;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom));
+  padding-left:calc(10px + env(safe-area-inset-left));
+  padding-right:calc(10px + env(safe-area-inset-right));
   background:#ffffffdd;
   backdrop-filter: blur(6px);
-  z-index:10;
+  -webkit-backdrop-filter: blur(6px);
+  z-index:30;
   justify-content:center;
+  align-items:center;
 }
 button, input{
   padding:10px;
-  font-size:14px;
+  font-size:clamp(12px, 3.4vmin, 15px);
   border-radius:8px;
   border:1px solid #ccc;
+}
+input{
+  width:70px;
 }
 button{
   background:#4a6cf7;
   color:white;
+  cursor:pointer;
+  max-width:100%;
 }
-/* ================= HAND (GIF VERSION) ================= */
-#handBtn{
-  position:absolute;
-  bottom:160px;
+button:active{
+  filter:brightness(0.9);
+}
+@media (max-width:420px){
+  #controls{ gap:6px; padding:8px; padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
+  button, input{ padding:8px; }
+}
+/* ================= HANDS ================= */
+#hands{
+  position:fixed;
+  bottom:160px;                 /* updated by JS */
   left:50%;
   transform:translateX(-50%);
-  width:120px;
-  height:110px;
+  display:flex;
+  gap:clamp(8px, 3vmin, 26px);
+  z-index:20;
+}
+.hand{
+  --tilt:-1;
+  width:var(--hw);
+  height:calc(var(--hw) * 0.92);
   border-radius:10%;
   background:#FFFFFF00;
   box-shadow:0 6px 15px rgba(0,0,0,0.2);
-  z-index:20;
   cursor:pointer;
   display:flex;
   align-items:center;
   justify-content:center;
   overflow:hidden;
 }
-#handBtn img{
+.hand.right{
+  --tilt:1;
+}
+.hand img{
   width:100%;
   height:100%;
   object-fit:contain;
+  pointer-events:none;
+}
+.hand .fallback{
+  font-size:calc(var(--hw) * 0.6);
+  line-height:1;
+}
+.hand.tossing{
+  animation:handToss 0.45s ease-out;
+}
+@keyframes handToss{
+  0%   { transform:translateY(0) rotate(0deg); }
+  35%  { transform:translateY(-18px) rotate(calc(var(--tilt) * 10deg)); }
+  100% { transform:translateY(0) rotate(0deg); }
 }
 </style>
 </head>
 <body>
 <canvas id="drawCanvas"></canvas>
+
+<!-- 🎯 PLACE TO THROW THE COUNTERS -->
+<div id="throwZone"><span>កន្លែងបោះ</span></div>
+
 <div id="counterLayer"></div>
-<!-- ✋ HAND NOW USING GIF -->
-<div id="handBtn">
-  <img src="image/hand.png" alt="hand" />
+
+<!-- ✋ HAND -->
+<div id="hands">
+  <div class="hand left"><img src="image/hand.png" alt="hand" /></div>
 </div>
+
 <div id="controls">
-  <input id="countInput" type="number" min="1" value="5" />
+  <input id="countInput" type="number" min="1" max="100" value="5" />
   <button onclick="generateCounters()">បញ្ចេញវត្ថុសម្រាប់រាប់</button>
   <button onclick="setPen()">សរសេរ</button>
   <button onclick="setEraser()">លុប</button>
   <button onclick="clearCanvas()">សម្អាត</button>
   <button class="homeBtn" onclick="window.location.href='../index.html'">🏡 Home</button>
 </div>
+
 <script>
-/* ================= DRAWING ================= */
-const canvas=document.getElementById("drawCanvas");
-const ctx=canvas.getContext("2d");
-function resize(){
-  canvas.width=window.innerWidth;
-  canvas.height=window.innerHeight;
-}
-window.addEventListener("resize",resize);
-resize();
-let drawing=false;
-let mode="pen";
-canvas.addEventListener("pointerdown",e=>{
-  drawing=true;
-  ctx.beginPath();
-  ctx.moveTo(e.clientX,e.clientY);
+/* ================= ELEMENTS ================= */
+const canvas   = document.getElementById("drawCanvas");
+const ctx      = canvas.getContext("2d");
+const layer    = document.getElementById("counterLayer");
+const handsBox = document.getElementById("hands");
+const hands    = Array.from(document.querySelectorAll(".hand"));
+const controls = document.getElementById("controls");
+const zone     = document.getElementById("throwZone");
+
+/* hand image fallback if the file is missing */
+hands.forEach(hd=>{
+  hd.querySelector("img").addEventListener("error",e=>{
+    e.target.remove();
+    const f=document.createElement("div");
+    f.className="fallback";
+    f.textContent="✋";
+    hd.appendChild(f);
+  });
 });
-canvas.addEventListener("pointermove",e=>{
-  if(!drawing) return;
+
+/* ================= DRAWING ================= */
+let drawing=false;
+let drawPointer=null;
+let mode="pen";
+
+function resizeCanvas(){
+  const dpr=window.devicePixelRatio||1;
+  const w=Math.round(window.innerWidth*dpr);
+  const h=Math.round(window.innerHeight*dpr);
+  if(canvas.width===w && canvas.height===h) return;
+
+  /* keep existing drawing when the screen size changes */
+  let old=null;
+  if(canvas.width && canvas.height){
+    old=document.createElement("canvas");
+    old.width=canvas.width;
+    old.height=canvas.height;
+    old.getContext("2d").drawImage(canvas,0,0);
+  }
+  canvas.width=w;
+  canvas.height=h;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.lineCap="round";
+  ctx.lineJoin="round";
+  if(old){
+    ctx.save();
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.drawImage(old,0,0);
+    ctx.restore();
+  }
+}
+
+function applyBrush(){
   ctx.lineWidth=(mode==="eraser")?20:4;
   ctx.lineCap="round";
+  ctx.lineJoin="round";
   if(mode==="eraser"){
     ctx.globalCompositeOperation="destination-out";
   }else{
     ctx.globalCompositeOperation="source-over";
     ctx.strokeStyle="#111";
   }
+}
+
+canvas.addEventListener("pointerdown",e=>{
+  if(drawing) return;
+  drawing=true;
+  drawPointer=e.pointerId;
+  canvas.setPointerCapture(e.pointerId);
+  applyBrush();
+  ctx.beginPath();
+  ctx.moveTo(e.clientX,e.clientY);
+  ctx.lineTo(e.clientX+0.01,e.clientY);   /* lets a single tap leave a dot */
+  ctx.stroke();
+});
+canvas.addEventListener("pointermove",e=>{
+  if(!drawing || e.pointerId!==drawPointer) return;
+  applyBrush();
   ctx.lineTo(e.clientX,e.clientY);
   ctx.stroke();
 });
-canvas.addEventListener("pointerup",()=>drawing=false);
+function stopDraw(e){
+  if(e.pointerId!==drawPointer) return;
+  drawing=false;
+  drawPointer=null;
+}
+canvas.addEventListener("pointerup",stopDraw);
+canvas.addEventListener("pointercancel",stopDraw);
+
 function setPen(){ mode="pen"; }
 function setEraser(){ mode="eraser"; }
 function clearCanvas(){
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.restore();
 }
-/* ================= COUNTERS ================= */
-const layer=document.getElementById("counterLayer");
+
+/* ================= LAYOUT (responsive) ================= */
 let counters=[];
+let flights=0;            /* number of counters currently in the air */
+let counterSize=52;
+let zTop=10;
+
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+
+/* place the hand just above the controls and size the throw zone above the hand */
+function layoutScene(){
+  handsBox.style.bottom=(controls.offsetHeight+8)+"px";
+  const h=handsBox.getBoundingClientRect();
+  const top=10;
+  const left=10;
+  const width=Math.max(60,window.innerWidth-20);
+  const height=Math.max(70,h.top-top-14);
+  zone.style.top=top+"px";
+  zone.style.left=left+"px";
+  zone.style.width=width+"px";
+  zone.style.height=height+"px";
+}
+
+function getZone(){
+  const r=zone.getBoundingClientRect();
+  return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,w:r.width,h:r.height};
+}
+
+/* counters shrink automatically when there are many so they fit the zone */
+function updateCounterSize(){
+  const z=getZone();
+  const n=Math.max(1,counters.length);
+  const usableW=Math.max(40,z.w-16);
+  const usableH=Math.max(40,z.h-34);
+  const fit=Math.floor(Math.sqrt((usableW*usableH)/(n*1.6)));
+  const base=clamp(Math.floor(Math.min(window.innerWidth,window.innerHeight)*0.11),30,52);
+  counterSize=clamp(Math.min(base,fit),22,52);
+  document.documentElement.style.setProperty("--cs",counterSize+"px");
+}
+
+/* pile of counters sitting on the palm of one hand */
+function restPositions(n,handEl){
+  const h=handEl.getBoundingClientRect();
+  const cx=h.left+h.width/2;
+  const cy=h.top+h.height*0.42;
+  const maxR=Math.max(4,h.width*0.5-counterSize*0.6);
+  const step=Math.min(counterSize*0.42, maxR/Math.sqrt(Math.max(1,n)));
+  const pos=[];
+  for(let i=0;i<n;i++){
+    const r=step*Math.sqrt(i);
+    const a=i*2.399963;                   /* golden angle spiral */
+    pos.push({
+      x:cx+Math.cos(a)*r-counterSize/2,
+      y:cy+Math.sin(a)*r*0.8-counterSize/2
+    });
+  }
+  return pos;
+}
+
+/* put every resting counter back on its own hand */
+function placeOnHands(){
+  hands.forEach((hd,hi)=>{
+    const mine=counters.filter(c=>c.hand===hi && c.el.classList.contains("resting"));
+    const pos=restPositions(mine.length,hd);
+    mine.forEach((c,i)=>{
+      c.el.style.transform="";
+      c.el.style.left=pos[i].x+"px";
+      c.el.style.top=pos[i].y+"px";
+      c.el.style.zIndex=10+i;
+    });
+  });
+}
+
+function handleResize(){
+  resizeCanvas();
+  layoutScene();
+  updateCounterSize();
+  if(flights>0) return;
+  counters.forEach(c=>{
+    if(c.el.classList.contains("resting")) return;
+    const x=clamp(c.el.offsetLeft,0,Math.max(0,window.innerWidth-counterSize));
+    const y=clamp(c.el.offsetTop,0,Math.max(0,window.innerHeight-counterSize));
+    c.el.style.left=x+"px";
+    c.el.style.top=y+"px";
+  });
+  placeOnHands();
+}
+window.addEventListener("resize",handleResize);
+window.addEventListener("orientationchange",()=>setTimeout(handleResize,250));
+if(window.visualViewport) window.visualViewport.addEventListener("resize",handleResize);
+
+/* ================= COUNTERS ================= */
 function generateCounters(){
   layer.innerHTML="";
   counters=[];
-  const n=parseInt(document.getElementById("countInput").value)||1;
+  flights=0;
+  let n=parseInt(document.getElementById("countInput").value)||1;
+  n=clamp(n,1,100);
+  document.getElementById("countInput").value=n;
+
   for(let i=0;i<n;i++){
     const el=document.createElement("div");
-    el.className="counter";
+    el.className="counter resting";
     el.innerHTML=`
       <div class="counter-inner">
         <div class="front"></div>
         <div class="back"></div>
       </div>
     `;
-    el.style.left=Math.random()*(window.innerWidth-80)+"px";
-    el.style.top=Math.random()*(window.innerHeight-200)+"px";
     layer.appendChild(el);
-    counters.push({el});
-    makeDraggable(el);
+    counters.push({el,inner:el.querySelector(".counter-inner"),angle:0,hand:0});
   }
+  layoutScene();
+  updateCounterSize();
+  placeOnHands();
 }
-/* drag */
-function makeDraggable(el){
-  let dragging=false;
-  let offsetX=0, offsetY=0;
-  el.addEventListener("pointerdown",e=>{
-    dragging=true;
-    offsetX=e.clientX-el.offsetLeft;
-    offsetY=e.clientY-el.offsetTop;
+
+/* ---- drag (one set of listeners, works for mouse, touch and pen) ---- */
+const drags=new Map();
+layer.addEventListener("pointerdown",e=>{
+  const el=e.target.closest(".counter");
+  if(!el || el.classList.contains("resting") || el.classList.contains("flying")) return;
+  el.setPointerCapture(e.pointerId);
+  el.classList.add("held");
+  el.style.zIndex=++zTop+100;
+  drags.set(e.pointerId,{
+    el,
+    ox:e.clientX-el.offsetLeft,
+    oy:e.clientY-el.offsetTop
   });
-  window.addEventListener("pointermove",e=>{
-    if(!dragging) return;
-    el.style.left=(e.clientX-offsetX)+"px";
-    el.style.top=(e.clientY-offsetY)+"px";
-  });
-  window.addEventListener("pointerup",()=>dragging=false);
+});
+layer.addEventListener("pointermove",e=>{
+  const d=drags.get(e.pointerId);
+  if(!d) return;
+  const w=d.el.offsetWidth, h=d.el.offsetHeight;
+  d.el.style.left=clamp(e.clientX-d.ox,0,Math.max(0,window.innerWidth-w))+"px";
+  d.el.style.top =clamp(e.clientY-d.oy,0,Math.max(0,window.innerHeight-h))+"px";
+});
+function endDrag(e){
+  const d=drags.get(e.pointerId);
+  if(!d) return;
+  d.el.classList.remove("held");
+  drags.delete(e.pointerId);
 }
-/* ================= HAND ================= */
-document.getElementById("handBtn").addEventListener("click",flyCounters);
+layer.addEventListener("pointerup",endDrag);
+layer.addEventListener("pointercancel",endDrag);
+
+/* ================= HAND TOSS ================= */
+/* choose spread-out landing spots inside the throw zone */
+function pickTargets(n,avoid){
+  const z=getZone();
+  const s=counterSize;
+  const pad=8;
+  const minX=z.left+pad;
+  const maxX=Math.max(minX,z.right-s-pad);
+  const minY=z.top+pad+22;                 /* leave room for the zone label */
+  const maxY=Math.max(minY,z.bottom-s-pad);
+  const placed=[];
+  const others=avoid||[];
+  for(let i=0;i<n;i++){
+    let best=null,bestD=-1;
+    for(let t=0;t<40;t++){
+      const x=minX+Math.random()*(maxX-minX);
+      const y=minY+Math.random()*(maxY-minY);
+      let md=Infinity;
+      for(const p of placed){
+        md=Math.min(md,Math.hypot(p.x-x,p.y-y));
+      }
+      for(const p of others){
+        md=Math.min(md,Math.hypot(p.x-x,p.y-y));
+      }
+      if(md>=s*1.12){ best={x,y}; bestD=md; break; }
+      if(md>bestD){ best={x,y}; bestD=md; }
+    }
+    placed.push(best);
+  }
+  return placed;
+}
+
+function flyOne(c,x1,y1,delay,done){
+  const el=c.el;
+  const x0=el.offsetLeft;
+  const y0=el.offsetTop;
+  const dur=900+Math.random()*300;
+  const peak=clamp(window.innerHeight*0.22,70,220)+Math.random()*50;
+
+  /* flip several times and land on a random face */
+  c.angle+=360*(2+Math.floor(Math.random()*3))+(Math.random()>0.5?180:0);
+  c.angle=Math.round(c.angle/180)*180;
+
+  el.classList.remove("resting");
+  el.classList.add("flying");
+  flights++;
+  el.style.zIndex=++zTop+100;
+
+  setTimeout(()=>{
+    c.inner.style.transition=`transform ${dur}ms cubic-bezier(.2,.7,.3,1)`;
+    c.inner.style.transform=`rotateY(${c.angle}deg)`;
+    const t0=performance.now();
+    function frame(now){
+      const t=clamp((now-t0)/dur,0,1);
+      const ease=t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;      /* gentle ease on the sideways drift */
+      const dx=(x1-x0)*ease;
+      const dy=(y1-y0)*t-4*peak*t*(1-t);                         /* parabola = up into the air then down */
+      const sc=1+0.6*Math.sin(Math.PI*t);                        /* bigger at the top of the throw */
+      el.style.transform=`translate(${dx}px,${dy}px) scale(${sc})`;
+      if(t<1){
+        requestAnimationFrame(frame);
+      }else{
+        el.style.transform="";
+        el.style.left=x1+"px";
+        el.style.top=y1+"px";
+        el.classList.remove("flying");
+        flights--;
+        done();
+      }
+    }
+    requestAnimationFrame(frame);
+  },delay);
+}
+
 function flyCounters(){
-  const mid=window.innerWidth/2;
-  const spacing=65;
-  counters.forEach((c,i)=>{
-    const col=i%2;
-    const x=mid+(col===0?-90:90);
-    const y=120+Math.floor(i/2)*spacing;
-    const inner=c.el.querySelector(".counter-inner");
-    inner.style.transform=Math.random()>0.5
-      ?"rotateY(180deg)"
-      :"rotateY(0deg)";
-    c.el.style.transition="all 0.8s cubic-bezier(.2,.9,.3,1.2)";
-    c.el.style.left=x+"px";
-    c.el.style.top=y+"px";
-    setTimeout(()=>{
-      c.el.style.transition="none";
-    },900);
+  const mine=counters.filter(c=>!c.el.classList.contains("flying"));
+  if(!mine.length) return;
+
+  /* both hands swing together on a single press */
+  hands.forEach(hd=>{
+    hd.classList.remove("tossing");
+    void hd.offsetWidth;
+    hd.classList.add("tossing");
+  });
+
+  const targets=pickTargets(mine.length);
+  const gap=Math.min(45,700/mine.length);
+  let remaining=mine.length;
+  mine.forEach((c,i)=>{
+    flyOne(c,targets[i].x,targets[i].y,i*gap,()=>{
+      if(--remaining===0 && flights===0) handleResize();
+    });
   });
 }
+hands.forEach(hd=>hd.addEventListener("click",flyCounters));
+
+/* ================= START ================= */
+handleResize();
+generateCounters();
 </script>
 </body>
 </html>
-
