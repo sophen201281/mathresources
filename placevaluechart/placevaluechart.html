@@ -23,6 +23,7 @@ body{
     overscroll-behavior:none;
     -webkit-user-select:none;
     user-select:none;
+    -webkit-touch-callout:none;
 
     /* workspace + toolbar share the screen, so nothing hides under the toolbar */
     display:flex;
@@ -60,16 +61,23 @@ canvas{
     height:clamp(32px, calc(var(--unit) * 0.09), 52px);
     border-radius:50%;
     background:#ff9800;
-    z-index:20;
+    z-index:70; /* above the crocodile so a counter is always grabbable */
     touch-action:none;
     box-shadow:0 2px 6px rgba(0,0,0,0.25);
     will-change:transform;
-    transition:box-shadow .15s, scale .15s;
+    transition:box-shadow .15s;
+}
+
+/* invisible extra touch area so a finger can't miss the counter */
+.counter::before{
+    content:"";
+    position:absolute;
+    inset:-12px;
+    border-radius:50%;
 }
 
 .counter.dragging{
     box-shadow:0 6px 14px rgba(0,0,0,0.3);
-    scale:1.12;
 }
 
 .counter.pop{
@@ -368,7 +376,9 @@ if("ResizeObserver" in window) new ResizeObserver(scheduleResize).observe(worksp
    DRAWING (pointer events = mouse, pen and touch)
    ============================================================ */
 let drawing = false;
-let lastX = 0, lastY = 0;
+let drawId = null;
+let lastX = 0, lastY = 0;     // last raw point
+let midX = 0, midY = 0;       // last midpoint (curve start)
 
 function getPos(e){
     const r = canvas.getBoundingClientRect();
@@ -379,23 +389,28 @@ function applyBrush(){
     if(mode === "erase"){
         ctx.globalCompositeOperation = "destination-out";
         ctx.lineWidth = 28;
-        ctx.strokeStyle = "#000";
-        ctx.fillStyle = "#000";
     }else{
         ctx.globalCompositeOperation = "source-over";
         ctx.lineWidth = 3;
-        ctx.strokeStyle = "#000";
-        ctx.fillStyle = "#000";
     }
+    ctx.strokeStyle = "#000";
+    ctx.fillStyle = "#000";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
 }
 
 canvas.addEventListener("pointerdown", (e)=>{
+    if(drawing) return;                                   // ignore a second finger
+    if(e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+
     drawing = true;
-    canvas.setPointerCapture(e.pointerId);
+    drawId = e.pointerId;
+    try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
 
     const p = getPos(e);
-    lastX = p.x;
-    lastY = p.y;
+    lastX = midX = p.x;
+    lastY = midY = p.y;
 
     applyBrush();
 
@@ -406,25 +421,42 @@ canvas.addEventListener("pointerdown", (e)=>{
 });
 
 canvas.addEventListener("pointermove", (e)=>{
-    if(!drawing) return;
+    if(!drawing || e.pointerId !== drawId) return;
+    e.preventDefault();
 
-    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    const coalesced = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    const list = coalesced.length ? coalesced : [e];
+
     applyBrush();
-
     ctx.beginPath();
-    ctx.moveTo(lastX, lastY);
-    for(const ev of (events.length ? events : [e])){
+    ctx.moveTo(midX, midY);
+
+    // smooth curve through the midpoints of the raw points
+    for(const ev of list){
         const p = getPos(ev);
-        ctx.lineTo(p.x, p.y);
+        const mx = (lastX + p.x) / 2;
+        const my = (lastY + p.y) / 2;
+        ctx.quadraticCurveTo(lastX, lastY, mx, my);
         lastX = p.x;
         lastY = p.y;
+        midX = mx;
+        midY = my;
     }
     ctx.stroke();
 });
 
 function stopDraw(e){
-    if(!drawing) return;
+    if(!drawing || e.pointerId !== drawId) return;
+
+    // finish the line right at the finger
+    applyBrush();
+    ctx.beginPath();
+    ctx.moveTo(midX, midY);
+    ctx.lineTo(lastX, lastY);
+    ctx.stroke();
+
     drawing = false;
+    drawId = null;
     try{ canvas.releasePointerCapture(e.pointerId); }catch(err){}
 }
 canvas.addEventListener("pointerup", stopDraw);
@@ -498,8 +530,11 @@ function addCounter(){
 /* ---------- DRAG + DOUBLE-TAP DELETE ---------- */
 function makeDrag(el){
 
-    let dx = 0, dy = 0;     // pointer offset from the element's center (px)
     let dragging = false;
+    let activeId = null;
+    let moved = false;
+    let startX = 0, startY = 0;       // finger position at touch-down
+    let startNx = 0, startNy = 0;     // counter position at touch-down
     let lastTap = 0;
 
     function deleteCounter(){
@@ -509,30 +544,42 @@ function makeDrag(el){
     }
 
     el.addEventListener("pointerdown", (e)=>{
-        const now = Date.now();
-        if(now - lastTap < 300){
+        if(dragging) return;                                  // ignore a second finger
+        if(e.pointerType === "mouse" && e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        // double tap (two quick taps WITHOUT dragging) deletes
+        if(Date.now() - lastTap < 300){
             deleteCounter();
             return;
         }
-        lastTap = now;
 
-        const r = el.getBoundingClientRect();
-        dx = e.clientX - (r.left + r.width / 2);
-        dy = e.clientY - (r.top + r.height / 2);
+        startX = e.clientX;
+        startY = e.clientY;
+        startNx = el._nx;
+        startNy = el._ny;
+        moved = false;
 
         dragging = true;
+        activeId = e.pointerId;
+        el.classList.remove("pop");
         el.classList.add("dragging");
-        el.setPointerCapture(e.pointerId);
+        try{ el.setPointerCapture(e.pointerId); }catch(err){}
     });
 
     el.addEventListener("pointermove", (e)=>{
-        if(!dragging) return;
+        if(!dragging || e.pointerId !== activeId) return;
+        e.preventDefault();
 
-        const wr = workspace.getBoundingClientRect();
-        const cx = e.clientX - dx - wr.left;
-        const cy = e.clientY - dy - wr.top;
+        const mx = e.clientX - startX;
+        const my = e.clientY - startY;
 
-        const lim = limitCenter(el, cx / W, cy / H);
+        if(!moved && Math.hypot(mx, my) > 6) moved = true;
+
+        // counter moves exactly as far as the finger has moved,
+        // so it stays under the finger and never jumps
+        const lim = limitCenter(el, startNx + mx / W, startNy + my / H);
         el._nx = lim.nx;
         el._ny = lim.ny;
 
@@ -541,13 +588,20 @@ function makeDrag(el){
     });
 
     function onUp(e){
+        if(!dragging || e.pointerId !== activeId) return;
         dragging = false;
+        activeId = null;
         el.classList.remove("dragging");
+
+        // only a real tap (no drag) can start a double-tap
+        lastTap = moved ? 0 : Date.now();
+
         try{ el.releasePointerCapture(e.pointerId); }catch(err){}
     }
 
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointercancel", onUp);
+    el.addEventListener("contextmenu", (e)=> e.preventDefault());
 }
 
 /* ============================================================
@@ -631,6 +685,9 @@ function stopCroc(e){
 
 croc.addEventListener("pointerup", stopCroc);
 croc.addEventListener("pointercancel", stopCroc);
+
+canvas.addEventListener("contextmenu", (e)=> e.preventDefault());
+croc.addEventListener("contextmenu", (e)=> e.preventDefault());
 
 /* ---------- START ---------- */
 resizeCanvas();
