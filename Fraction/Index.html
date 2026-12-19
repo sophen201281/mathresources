@@ -1,1 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fraction pictures</title>
+<meta name="claude:search" content="A hands-on fractions activity for children. Drag an apple, a pizza or a watermelon onto a drawing canvas where it grows big, then choose how many equal parts to cut it into. Tap parts to pick them and see the fraction, or switch on the pen to draw on the canvas. Similar to fraction circles and pizza fraction games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f3efe6; --panel:#fffdf8; --ink:#25211b; --muted:#6a6256; --line:#d9d1c1;
+  --accent:#1f6f5c; --accent-ink:#ffffff; --hot:#d9482b;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1a1814; --panel:#26231e; --ink:#f2ece0; --muted:#b2a995; --line:#463f34;
+    --accent:#5fcfb2; --accent-ink:#10231d; --hot:#ff7a5c;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1a1814; --panel:#26231e; --ink:#f2ece0; --muted:#b2a995; --line:#463f34;
+  --accent:#5fcfb2; --accent-ink:#10231d; --hot:#ff7a5c;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center;padding:14px}
+main{width:100%;max-width:460px}
+h1{font-size:clamp(1.3rem,2.4vw,1.9rem);margin:2px 0 4px}
+.sub{margin:0 0 10px;color:var(--muted);font-size:.95rem}
+.tray{display:flex;gap:10px;justify-content:space-between;margin-bottom:10px}
+.pick{flex:1;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:6px 4px 4px;cursor:grab;touch-action:none;color:var(--ink);font:inherit;font-weight:700;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none}
+.pick canvas{width:80px;height:80px;pointer-events:none}
+.pick:focus-visible,.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.stage{position:relative;width:100%;margin:0 auto;aspect-ratio:1/1;background:#fffdf8;border:3px dashed #cfc5ae;border-radius:24px;overflow:hidden}
+.stage.over{border-color:var(--accent);background:#f2fbf7}
+.stage.has{border-style:solid;border-color:var(--line)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#8a806c;font-weight:700;font-size:1.15rem;padding:30px;pointer-events:none}
+.hint.off{display:none}
+.ghost{position:fixed;z-index:50;pointer-events:none;width:96px;height:96px;margin:-48px 0 0 -48px;filter:drop-shadow(0 8px 8px rgba(0,0,0,.25));transform:scale(1.15)}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px 12px;margin-top:10px}
+.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lbl{font-weight:700;margin-right:auto}
+.btn,.chip{font:inherit;font-weight:700;border:2px solid var(--accent);background:transparent;color:var(--accent);border-radius:12px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+.btn.on,.chip.on{background:var(--accent);color:var(--accent-ink)}
+.step{font-size:1.4rem;line-height:1;padding:0}
+.count{min-width:2ch;text-align:center;font-size:1.5rem;font-weight:800}
+.chips{display:flex;gap:6px;margin-top:8px}
+.chip{flex:1;padding:0}
+.info{margin:10px 2px 0;min-height:2.8em;font-size:1.05rem}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);padding:0;cursor:pointer}
+.sw.on{border-color:var(--ink)}
+.sw:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.layout{display:block}
+.right{min-width:0}
+@media (min-width:860px),(orientation:landscape) and (min-width:600px){
+  body{padding:22px}
+  main{max-width:1100px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:22px;align-items:start}
+  .stage{width:min(100%,calc(100vh - 210px));min-width:240px}
+  .stage{width:min(100%,calc(100dvh - 210px))}
+  .right>.panel:first-child{margin-top:0}
+  .pick canvas{width:96px;height:96px}
+}
+@media (max-height:520px){.sub{display:none}.pick canvas{width:48px;height:48px}.pick{padding:4px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Fraction pictures</h1>
+  <p class="sub">Drag a picture onto the canvas, then cut it into equal parts.</p>
 
+  <div class="layout"><div class="left">
+  <div class="tray" id="tray">
+    <button class="pick" data-type="apple" aria-label="Apple: drag onto the canvas"><canvas width="160" height="160"></canvas>Apple</button>
+    <button class="pick" data-type="pizza" aria-label="Pizza: drag onto the canvas"><canvas width="160" height="160"></canvas>Pizza</button>
+    <button class="pick" data-type="watermelon" aria-label="Watermelon: drag onto the canvas"><canvas width="160" height="160"></canvas>Watermelon</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="base"></canvas>
+    <canvas id="ink"></canvas>
+    <div class="hint" id="hint">Drop a picture here</div>
+  </div>
+  </div>
+  <div class="right">
+
+  <div class="panel">
+    <div class="line">
+      <span class="lbl">Equal parts</span>
+      <button class="btn step" id="minus" aria-label="Fewer parts">−</button>
+      <span class="count" id="count" aria-live="polite">2</span>
+      <button class="btn step" id="plus" aria-label="More parts">+</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="line" style="margin-top:8px"><button class="btn" id="rejoin">Put parts back together</button></div>
+    <p class="info" id="info" aria-live="polite">Drop a picture on the canvas to begin.</p>
+  </div>
+
+  <div class="panel">
+    <div class="line">
+      <button class="btn" id="pen" aria-pressed="false">Pen</button>
+      <button class="sw on" data-c="#d9482b" style="background:#d9482b" aria-label="Red pen"></button>
+      <button class="sw" data-c="#2457c5" style="background:#2457c5" aria-label="Blue pen"></button>
+      <button class="sw" data-c="#25211b" style="background:#25211b" aria-label="Black pen"></button>
+      <button class="btn" id="clearInk" style="margin-left:auto">Clear pen</button>
+      <button class="btn" id="reset">Start over</button>
+    </div>
+  </div>
+  </div></div>
+</main>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var NAMES={apple:'apple',pizza:'pizza',watermelon:'watermelon'};
+  var TAU=Math.PI*2;
+
+  /* ---------- picture drawing ---------- */
+  function drawItem(c,type,cx,cy,R){
+    var i,g;
+    c.save();
+    if(type==='apple'){
+      g=c.createRadialGradient(cx-R*.3,cy-R*.3,R*.1,cx,cy,R);
+      g.addColorStop(0,'#ff8a78');g.addColorStop(.6,'#d92b2b');g.addColorStop(1,'#9c1620');
+      c.fillStyle=g;c.beginPath();c.arc(cx,cy+R*.04,R*.92,0,TAU);c.fill();
+      c.fillStyle='rgba(90,0,10,.45)';c.beginPath();c.ellipse(cx,cy-R*.8,R*.2,R*.07,0,0,TAU);c.fill();
+      c.strokeStyle='#5a3a1e';c.lineWidth=R*.07;c.lineCap='round';
+      c.beginPath();c.moveTo(cx,cy-R*.8);c.quadraticCurveTo(cx+R*.04,cy-R*1,cx+R*.1,cy-R*1.12);c.stroke();
+      c.fillStyle='#3f9b3f';c.beginPath();c.moveTo(cx+R*.1,cy-R*.98);
+      c.quadraticCurveTo(cx+R*.4,cy-R*1.25,cx+R*.62,cy-R);
+      c.quadraticCurveTo(cx+R*.4,cy-R*.88,cx+R*.1,cy-R*.98);c.fill();
+      c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(cx-R*.45,cy-R*.35,R*.12,R*.25,.5,0,TAU);c.fill();
+    }else if(type==='pizza'){
+      c.fillStyle='#d9964a';c.beginPath();c.arc(cx,cy,R,0,TAU);c.fill();
+      c.fillStyle='#ecb86e';c.beginPath();c.arc(cx,cy,R*.95,0,TAU);c.fill();
+      c.fillStyle='#f7cf5c';c.beginPath();c.arc(cx,cy,R*.84,0,TAU);c.fill();
+      c.fillStyle='rgba(224,150,40,.45)';
+      [[-.4,.1,.2],[.3,-.3,.18],[.2,.45,.2],[-.2,-.5,.15]].forEach(function(p){c.beginPath();c.arc(cx+p[0]*R,cy+p[1]*R,p[2]*R,0,TAU);c.fill()});
+      [[-.35,-.3],[.3,-.38],[.5,.1],[-.08,.05],[-.52,.28],[.1,.52],[.38,.46],[-.25,.6],[.02,-.6]].forEach(function(p){
+        c.fillStyle='#c0392b';c.beginPath();c.arc(cx+p[0]*R,cy+p[1]*R,R*.12,0,TAU);c.fill();
+        c.fillStyle='#e0594a';c.beginPath();c.arc(cx+p[0]*R-R*.02,cy+p[1]*R-R*.02,R*.07,0,TAU);c.fill();
+      });
+      c.fillStyle='#3d9a45';
+      [[.15,-.2,.3],[-.3,.45,1.2],[.55,-.15,2],[-.55,-.05,.7],[.3,.2,1.6]].forEach(function(p){
+        c.save();c.translate(cx+p[0]*R,cy+p[1]*R);c.rotate(p[2]);c.fillRect(-R*.06,-R*.02,R*.12,R*.04);c.restore();
+      });
+    }else{
+      c.fillStyle='#1f6b2f';c.beginPath();c.arc(cx,cy,R,0,TAU);c.fill();
+      c.fillStyle='#8fcf74';c.beginPath();c.arc(cx,cy,R*.93,0,TAU);c.fill();
+      c.fillStyle='#f4fbe9';c.beginPath();c.arc(cx,cy,R*.87,0,TAU);c.fill();
+      g=c.createRadialGradient(cx,cy,R*.1,cx,cy,R*.8);
+      g.addColorStop(0,'#ff6b6b');g.addColorStop(1,'#e63b4d');
+      c.fillStyle=g;c.beginPath();c.arc(cx,cy,R*.8,0,TAU);c.fill();
+      c.fillStyle='#2a1a18';
+      [[.3,.45],[1.2,.6],[2.1,.45],[3,.62],[3.9,.45],[4.8,.6],[5.6,.35],[.8,.22],[2.6,.25],[4.3,.2]].forEach(function(p){
+        c.save();c.translate(cx+Math.cos(p[0])*R*p[1]*1.1,cy+Math.sin(p[0])*R*p[1]*1.1);c.rotate(p[0]+1.57);
+        c.beginPath();c.ellipse(0,0,R*.035,R*.07,0,0,TAU);c.fill();c.restore();
+      });
+    }
+    c.restore();
+  }
+
+  /* ---------- tray thumbnails ---------- */
+  document.querySelectorAll('.pick').forEach(function(b){
+    var cv=b.querySelector('canvas');
+    drawItem(cv.getContext('2d'),b.getAttribute('data-type'),80,86,56);
+  });
+
+  /* ---------- state ---------- */
+  var stage=$('stage'),base=$('base'),ink=$('ink'),bc=base.getContext('2d'),ic=ink.getContext('2d');
+  var S=300,dpr=1;
+  var cur=null,n=2,sel={},dropAt=0,cutAt=0,raf=0,sp=[],order=[],dragI=-1;
+  function resetSlices(){sp=[];order=[];for(var j=0;j<n;j++){sp.push({x:0,y:0});order.push(j)}}
+  resetSlices();
+  function atHome(){for(var j=0;j<sp.length;j++)if(sp[j].x||sp[j].y)return false;return true}
+  var strokes=[],penOn=false,penColor='#d9482b';
+
+  function ease(t){var c1=1.70158,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)}
+  function cx(){return S/2}
+  function cy(){return S/2+S*.03}
+
+  function render(now){
+    bc.setTransform(dpr,0,0,dpr,0,0);
+    bc.clearRect(0,0,S,S);
+    if(!cur)return;
+    var sc=1,p=1;
+    if(dropAt){var t=Math.min(1,(now-dropAt)/500);sc=.25+.75*ease(t);if(t>=1)dropAt=0}
+    if(cutAt){p=Math.max(0,Math.min(1,(now-cutAt)/350));if(now-cutAt>=350)cutAt=0}
+    var R=S*.36*sc,X=cx(),Y=cy();
+    if(n===1){
+      bc.save();bc.translate(sp[0].x*S,sp[0].y*S);
+      bc.fillStyle='rgba(0,0,0,.08)';bc.beginPath();bc.ellipse(X,Y+R*1.02,R*.8,R*.1,0,0,TAU);bc.fill();
+      drawItem(bc,cur,X,Y,R);
+      if(sel[0]){bc.strokeStyle='#1f6f5c';bc.lineWidth=4;bc.setLineDash([8,6]);bc.beginPath();bc.arc(X,Y,R,0,TAU);bc.stroke();bc.setLineDash([])}
+      bc.restore();
+      return;
+    }
+    if(atHome()){bc.fillStyle='rgba(0,0,0,.08)';bc.beginPath();bc.ellipse(X,Y+R*1.02,R*.8,R*.1,0,0,TAU);bc.fill()}
+    var step=TAU/n;
+    for(var k=0;k<order.length;k++){
+      var i=order[k];
+      var a0=-Math.PI/2+i*step,a1=a0+step,mid=a0+step/2,off=sel[i]?R*.1:0;
+      bc.save();
+      bc.translate(sp[i].x*S+Math.cos(mid)*off,sp[i].y*S+Math.sin(mid)*off);
+      if(i===dragI){bc.save();bc.shadowColor='rgba(0,0,0,.35)';bc.shadowBlur=18;bc.shadowOffsetY=6;bc.fillStyle='#fffdf8';bc.beginPath();bc.moveTo(X,Y);bc.arc(X,Y,R,a0,a1);bc.closePath();bc.fill();bc.restore()}
+      bc.save();
+      bc.beginPath();bc.moveTo(X,Y);bc.arc(X,Y,R*1.5,a0,a1);bc.closePath();bc.clip();
+      drawItem(bc,cur,X,Y,R);
+      bc.restore();
+      bc.strokeStyle='#fffdf8';bc.lineWidth=Math.max(3,S*.012);bc.lineCap='round';
+      bc.beginPath();
+      bc.moveTo(X,Y);bc.lineTo(X+Math.cos(a0)*R*p,Y+Math.sin(a0)*R*p);
+      bc.moveTo(X,Y);bc.lineTo(X+Math.cos(a1)*R*p,Y+Math.sin(a1)*R*p);
+      bc.stroke();
+      if(sel[i]){
+        bc.strokeStyle='#1f6f5c';bc.lineWidth=3;bc.setLineDash([8,6]);
+        bc.beginPath();bc.moveTo(X,Y);bc.arc(X,Y,R,a0,a1);bc.closePath();bc.stroke();bc.setLineDash([]);
+      }
+      bc.restore();
+    }
+  }
+  function loop(now){render(now);raf=(dropAt||cutAt)?requestAnimationFrame(loop):0}
+  function kick(){if(!raf)raf=requestAnimationFrame(loop)}
+  function draw(){render(performance.now())}
+
+  function renderInk(){
+    ic.setTransform(dpr,0,0,dpr,0,0);
+    ic.clearRect(0,0,S,S);
+    ic.lineCap='round';ic.lineJoin='round';
+    strokes.forEach(function(s){
+      ic.strokeStyle=s.c;ic.lineWidth=S*.012;ic.beginPath();
+      s.p.forEach(function(q,i){var x=q[0]*S,y=q[1]*S;if(i)ic.lineTo(x,y);else ic.moveTo(x,y)});
+      if(s.p.length===1)ic.lineTo(s.p[0][0]*S+.1,s.p[0][1]*S);
+      ic.stroke();
+    });
+  }
+
+  function resize(){
+    S=stage.clientWidth||300;dpr=window.devicePixelRatio||1;
+    [base,ink].forEach(function(cv){cv.width=Math.round(S*dpr);cv.height=Math.round(S*dpr)});
+    draw();renderInk();
+  }
+  if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener('resize',resize);
+
+  /* ---------- info and controls ---------- */
+  function selCount(){var c=0;for(var k in sel)if(sel[k])c++;return c}
+  function updateUI(){
+    $('count').textContent=n;
+    document.querySelectorAll('.chip').forEach(function(ch){ch.classList.toggle('on',Number(ch.textContent)===n)});
+    $('minus').disabled=n<=1;$('plus').disabled=n>=12;
+    var el=$('info');
+    if(!cur){el.textContent='Drop a picture on the canvas to begin.';return}
+    var nm=NAMES[cur],t;
+    if(n===1)t='The whole '+nm+' is 1 part. Choose more parts to cut it.';
+    else t=n+' equal parts. Each part is 1/'+n+' of the '+nm+'.';
+    var s=selCount();
+    if(s)t+=' You picked '+s+' of '+n+': '+s+'/'+n+'.';
+    else if(n>1)t+=' Tap a part to pick it, or drag it anywhere.';
+    el.textContent=t;
+  }
+  function setParts(v){
+    v=Math.max(1,Math.min(12,v));if(v===n)return;
+    n=v;sel={};resetSlices();cutAt=performance.now();kick();updateUI();
+  }
+  [2,3,4,6,8].forEach(function(v){
+    var b=document.createElement('button');b.className='chip';b.textContent=v;
+    b.addEventListener('click',function(){setParts(v)});$('chips').appendChild(b);
+  });
+  $('minus').addEventListener('click',function(){setParts(n-1)});
+  $('plus').addEventListener('click',function(){setParts(n+1)});
+
+  function dropItem(type){
+    cur=type;sel={};resetSlices();updateTouch();
+    var now=performance.now();dropAt=now;cutAt=now+350;
+    stage.classList.add('has');$('hint').classList.add('off');
+    kick();updateUI();
+  }
+
+  /* ---------- drag from tray (pointer events: works with touch and mouse) ---------- */
+  document.querySelectorAll('.pick').forEach(function(b){
+    var type=b.getAttribute('data-type'),sx=0,sy=0,ghost=null,moved=false,down=false;
+    function inStage(x,y){var r=stage.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom}
+    b.addEventListener('pointerdown',function(e){
+      down=true;moved=false;sx=e.clientX;sy=e.clientY;
+      try{b.setPointerCapture(e.pointerId)}catch(_){}
+    });
+    b.addEventListener('pointermove',function(e){
+      if(!down)return;
+      if(!moved&&Math.hypot(e.clientX-sx,e.clientY-sy)>6){
+        moved=true;
+        ghost=document.createElement('canvas');ghost.width=192;ghost.height=192;ghost.className='ghost';
+        drawItem(ghost.getContext('2d'),type,96,104,70);
+        document.body.appendChild(ghost);
+      }
+      if(moved&&ghost){
+        ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
+        stage.classList.toggle('over',inStage(e.clientX,e.clientY));
+      }
+    });
+    function end(e,cancel){
+      if(!down)return;down=false;
+      stage.classList.remove('over');
+      if(ghost){ghost.remove();ghost=null}
+      if(moved&&!cancel&&inStage(e.clientX,e.clientY))dropItem(type);
+    }
+    b.addEventListener('pointerup',function(e){end(e,false)});
+    b.addEventListener('pointercancel',function(e){end(e,true)});
+    b.addEventListener('click',function(){
+      if(moved){moved=false;return}
+      dropItem(type); /* tap or keyboard also places the picture */
+    });
+  });
+
+  /* ---------- pen and tapping parts ---------- */
+  var drawing=null,tapX=0,tapY=0,grab=null;
+  function updateTouch(){ink.style.touchAction=(penOn||cur)?'none':'manipulation';ink.style.cursor=penOn?'crosshair':(cur?'grab':'default')}
+  function hit(px,py){
+    var R=S*.36,step=TAU/n;
+    for(var k=order.length-1;k>=0;k--){
+      var i=order[k],mid=-Math.PI/2+i*step+step/2,off=sel[i]?R*.1:0;
+      var dx=px-cx()-sp[i].x*S-Math.cos(mid)*off,dy=py-cy()-sp[i].y*S-Math.sin(mid)*off;
+      if(Math.hypot(dx,dy)>R*1.05)continue;
+      if(n===1)return i;
+      var rel=((Math.atan2(dy,dx)+Math.PI/2)%TAU+TAU)%TAU;
+      if(Math.floor(rel/step)===i)return i;
+    }
+    return -1;
+  }
+  function pos(e){var r=ink.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
+  ink.addEventListener('pointerdown',function(e){
+    try{ink.setPointerCapture(e.pointerId)}catch(_){}
+    var q=pos(e);
+    if(penOn){drawing={c:penColor,p:[q]};strokes.push(drawing);renderInk()}
+    else{
+      tapX=e.clientX;tapY=e.clientY;grab=null;
+      if(cur){var gi=hit(q[0]*S,q[1]*S);if(gi>=0)grab={i:gi,qx:q[0],qy:q[1],ox:sp[gi].x,oy:sp[gi].y,moved:false}}
+    }
+  });
+  ink.addEventListener('pointermove',function(e){
+    if(drawing){drawing.p.push(pos(e));renderInk();return}
+    if(grab){
+      if(!grab.moved&&Math.hypot(e.clientX-tapX,e.clientY-tapY)>6){
+        grab.moved=true;dragI=grab.i;
+        order.splice(order.indexOf(grab.i),1);order.push(grab.i);
+        ink.style.cursor='grabbing';
+      }
+      if(grab.moved){
+        var q=pos(e),lim=.46;
+        sp[grab.i].x=Math.max(-lim,Math.min(lim,grab.ox+q[0]-grab.qx));
+        sp[grab.i].y=Math.max(-lim,Math.min(lim,grab.oy+q[1]-grab.qy));
+        draw();
+      }
+    }
+  });
+  function up(e){
+    if(drawing){drawing=null;return}
+    if(grab){
+      if(grab.moved){dragI=-1;draw();updateTouch()}
+      else{sel[grab.i]=!sel[grab.i];draw();updateUI()}
+      grab=null;
+    }
+  }
+  ink.addEventListener('pointerup',up);
+  ink.addEventListener('pointercancel',function(){drawing=null;grab=null;dragI=-1;draw();updateTouch()});
+
+  $('pen').addEventListener('click',function(){
+    penOn=!penOn;this.classList.toggle('on',penOn);this.setAttribute('aria-pressed',penOn);
+    updateTouch();
+  });
+  document.querySelectorAll('.sw').forEach(function(s){
+    s.addEventListener('click',function(){
+      penColor=s.getAttribute('data-c');
+      document.querySelectorAll('.sw').forEach(function(o){o.classList.toggle('on',o===s)});
+      if(!penOn)$('pen').click();
+    });
+  });
+  $('clearInk').addEventListener('click',function(){strokes=[];renderInk()});
+  $('reset').addEventListener('click',function(){
+    cur=null;sel={};n=2;resetSlices();strokes=[];dropAt=0;cutAt=0;updateTouch();
+    stage.classList.remove('has');$('hint').classList.remove('off');
+    draw();renderInk();updateUI();
+  });
+
+  $('rejoin').addEventListener('click',function(){resetSlices();sel={};draw();updateUI()});
+  updateTouch();
+  resize();updateUI();
+})();
+</script>
+</body>
+</html>
