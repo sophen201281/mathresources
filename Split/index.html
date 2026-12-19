@@ -1,1 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Split the numbers</title>
+<meta name="claude:search" content="An interactive maths worksheet for primary school. Type two numbers and pick plus, minus or times, and boxes appear for splitting the numbers into tens and ones and working out the answer step by step. Boxes turn green or red as you fill them. Similar to partitioning or place-value split strategy worksheets.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eef1f6; --card:#c9d3e3; --box:#ffffff; --ink:#1d2433; --muted:#4b5670;
+  --red:#b3141b; --ok:#d9f2de; --okb:#2e8b45; --bad:#fbdcdc; --badb:#c0392b; --accent:#2f5fb3;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#12161f; --card:#27324a; --box:#eef1f7; --ink:#eef1f7; --muted:#a9b4cc;
+    --red:#ff6b6b; --ok:#cdeed4; --okb:#4cc26a; --bad:#f6cccc; --badb:#ff6b6b; --accent:#8fb4ff;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12161f; --card:#27324a; --box:#eef1f7; --ink:#eef1f7; --muted:#a9b4cc;
+  --red:#ff6b6b; --ok:#cdeed4; --okb:#4cc26a; --bad:#f6cccc; --badb:#ff6b6b; --accent:#8fb4ff;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Nunito","Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center;padding:16px}
+main{width:100%;max-width:420px}
+h1{font-size:1.3rem;margin:4px 0 12px}
+.controls{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.controls input,.controls select{font:inherit;font-size:1.3rem;font-weight:700;text-align:center;border:2px solid var(--muted);border-radius:12px;background:var(--box);color:#1d2433;height:50px;min-width:0}
+.controls input{width:100%;flex:1}
+.controls select{width:64px;flex:none;appearance:none;-webkit-appearance:none}
+.card{background:var(--card);border-radius:28px;padding:20px 12px 20px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.top{display:flex;align-items:flex-start;gap:8px;font-size:1.9rem;font-weight:700}
+.top .sym{padding-top:0}
+.cell{display:flex;flex-direction:column;align-items:center}
+.num{line-height:1.2}
+.parts{display:flex;gap:8px}
+.parts input{box-sizing:border-box;width:56px;height:52px;border-radius:14px;border:2px solid transparent;background:var(--box);color:#1d2433;font:inherit;font-size:1.5rem;font-weight:700;text-align:center;padding:0;min-width:0}
+.q{width:56px;height:52px;border-radius:14px;background:var(--box);color:#1d2433;display:grid;place-items:center;font-size:1.6rem}
+.q.done{background:var(--ok);color:#1d5a2d}
+.rows{display:flex;flex-direction:column;gap:10px;align-items:center}
+.row{display:flex;align-items:center;gap:6px;font-size:1.6rem;font-weight:700}
+.row input{width:58px;height:54px;border-radius:14px;border:2px solid transparent;background:var(--box);color:#1d2433;font:inherit;font-size:1.5rem;text-align:center;padding:0;min-width:0}
+.parts input:focus-visible,.row input:focus-visible,.controls *:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.parts input.ok,.row input.ok{background:var(--ok);border-color:var(--okb)}
+.parts input.bad,.row input.bad{background:var(--bad);border-color:var(--badb)}
+.final{margin-top:4px}
+.actions{display:flex;gap:8px;margin-top:14px}
+button{flex:1;font:inherit;font-weight:700;font-size:1rem;padding:12px;border-radius:12px;border:2px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+button.primary{background:var(--accent);color:var(--bg)}
+.msg{min-height:1.4em;margin:10px 2px 0;color:var(--muted);font-size:.95rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Split the numbers</h1>
+  <div class="controls">
+    <input id="a" type="number" inputmode="numeric" min="0" max="9999" value="35" aria-label="First number">
+    <select id="op" aria-label="Sign">
+      <option value="+">+</option>
+      <option value="-">−</option>
+      <option value="*">×</option>
+    </select>
+    <input id="b" type="number" inputmode="numeric" min="0" max="9999" value="13" aria-label="Second number">
+  </div>
+  <div class="card" id="card"></div>
+  <div class="actions">
+    <button id="show">Show answers</button>
+    <button id="clear">Clear boxes</button>
+    <button id="rand" class="primary">New example</button>
+  </div>
+  <p class="msg" id="msg"></p>
+</main>
 
+<script>
+(function(){
+  var SYM={'+':'+','-':'\u2212','*':'\u00d7'};
+  var $=function(id){return document.getElementById(id)};
+  var W=56,G=8;
+
+  function parts(n){
+    if(n===0)return [0];
+    var s=String(n),r=[];
+    for(var i=0;i<s.length;i++){ if(s[i]!=='0')r.push(Number(s[i])*Math.pow(10,s.length-1-i)); }
+    return r;
+  }
+  function mag(x){return x===0?1:Math.pow(10,Math.floor(Math.log10(x)))}
+
+  function build(a,op,b){
+    var rows=[],partials=[],i;
+    if(op==='+'){
+      var pa=parts(a),pb=parts(b),mags=[];
+      pa.concat(pb).forEach(function(v){var m=mag(v);if(mags.indexOf(m)<0)mags.push(m)});
+      mags.sort(function(x,y){return y-x});
+      mags.forEach(function(m){
+        var x=pa.filter(function(v){return mag(v)===m})[0]||0;
+        var y=pb.filter(function(v){return mag(v)===m})[0]||0;
+        rows.push({x:x,op:'+',y:y,r:x+y});partials.push(x+y);
+      });
+    }else if(op==='-'){
+      var acc=a;
+      parts(b).forEach(function(p){rows.push({x:acc,op:'-',y:p,r:acc-p});acc-=p});
+      return rows;
+    }else{
+      parts(a).forEach(function(p){rows.push({x:p,op:'*',y:b,r:p*b});partials.push(p*b)});
+    }
+    if(partials.length>1){
+      var t=partials[0];
+      for(i=1;i<partials.length;i++){rows.push({x:t,op:'+',y:partials[i],r:t+partials[i]});t+=partials[i]}
+    }
+    return rows;
+  }
+
+  function arrows(n,idx){
+    var w=n*W+(n-1)*G,h=30,cx=w/2,s='<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true">';
+    for(var i=0;i<n;i++){
+      var tx=i*(W+G)+W/2,ty=h-3,sx=cx+(tx-cx)*0.15,sy=2;
+      var dx=tx-sx,dy=ty-sy,len=Math.sqrt(dx*dx+dy*dy),ux=dx/len,uy=dy/len,px=-uy,py=ux;
+      var bx=tx-ux*9,by=ty-uy*9;
+      s+='<line x1="'+sx+'" y1="'+sy+'" x2="'+bx+'" y2="'+by+'" stroke="var(--red)" stroke-width="4" stroke-linecap="round"/>';
+      s+='<polygon fill="var(--red)" points="'+tx+','+ty+' '+(bx+px*6)+','+(by+py*6)+' '+(bx-px*6)+','+(by-py*6)+'"/>';
+    }
+    return s+'</svg>';
+  }
+
+  function cell(n,split){
+    var p=parts(n);
+    if(!split||p.length<2)return '<div class="cell"><div class="num">'+n+'</div></div>';
+    return '<div class="cell"><div class="num">'+n+'</div>'+arrows(p.length)+
+      '<div class="parts">'+p.map(function(v){return box(v,'p')}).join('')+'</div></div>';
+  }
+
+  function box(exp,kind){
+    return '<input type="text" inputmode="numeric" autocomplete="off" data-exp="'+exp+'" data-kind="'+kind+'" aria-label="Answer box">';
+  }
+
+  var state={rows:[],ans:0,op:'+'};
+
+  function render(){
+    var a=Math.max(0,Math.min(9999,Math.floor(Number($('a').value)||0)));
+    var b=Math.max(0,Math.min(9999,Math.floor(Number($('b').value)||0)));
+    var op=$('op').value;
+    var rows=build(a,op,b),ans=op==='+'?a+b:op==='-'?a-b:a*b;
+    state={rows:rows,ans:ans,op:op};
+    var splitA=op!=='-',splitB=op!=='*';
+    var h='<div class="top">'+cell(a,splitA)+'<div class="sym">'+SYM[op]+'</div>'+cell(b,splitB)+
+      '<div class="sym">=</div><div class="q" id="q">?</div></div><div class="rows">';
+    rows.forEach(function(r,i){
+      var comm=r.op!=='-';
+      h+='<div class="row" data-row="'+i+'" data-comm="'+comm+'">'+box(r.x,'x')+'<span>'+SYM[r.op]+'</span>'+box(r.y,'y')+'<span>=</span>'+box(r.r,'r')+'</div>';
+    });
+    h+='</div><div class="row final" data-final="1">'+a+' '+SYM[op]+' '+b+' = '+box(ans,'r')+'</div>';
+    $('card').innerHTML=h;
+    $('msg').textContent='';
+  }
+
+  function checkBox(inp){
+    var v=inp.value.trim().replace('\u2212','-');
+    inp.classList.remove('ok','bad');
+    if(v==='')return null;
+    var exp=Number(inp.getAttribute('data-exp')),good=Number(v)===exp;
+    var row=inp.parentNode;
+    if(!good&&row.getAttribute('data-comm')==='true'&&inp.getAttribute('data-kind')!=='r'){
+      var other=row.querySelector('[data-kind="'+(inp.getAttribute('data-kind')==='x'?'y':'x')+'"]');
+      good=Number(v)===Number(other.getAttribute('data-exp'));
+    }
+    inp.classList.add(good?'ok':'bad');
+    return good;
+  }
+
+  function checkAll(){
+    var inputs=$('card').querySelectorAll('input'),all=true,n=0;
+    inputs.forEach(function(i){var g=checkBox(i);if(g!==true)all=false});
+    var fin=$('card').querySelector('.final input'),q=$('q');
+    if(fin&&q){
+      if(fin.classList.contains('ok')){q.textContent=state.ans;q.classList.add('done')}
+      else{q.textContent='?';q.classList.remove('done')}
+    }
+    $('msg').textContent=all?'All correct. Well done!':'';
+  }
+
+  $('card').addEventListener('input',function(e){if(e.target.tagName==='INPUT')checkAll()});
+  ['a','b','op'].forEach(function(id){$(id).addEventListener('input',render)});
+  $('show').addEventListener('click',function(){
+    $('card').querySelectorAll('input').forEach(function(i){i.value=i.getAttribute('data-exp')});
+    checkAll();
+  });
+  $('clear').addEventListener('click',function(){
+    $('card').querySelectorAll('input').forEach(function(i){i.value='';i.classList.remove('ok','bad')});
+    checkAll();
+  });
+  $('rand').addEventListener('click',function(){
+    var op=$('op').value,r=function(lo,hi){return Math.floor(Math.random()*(hi-lo+1))+lo};
+    var a,b;
+    if(op==='+'){a=r(11,89);b=r(11,89)}
+    else if(op==='-'){a=r(40,99);b=r(11,a-1)}
+    else{a=r(12,49);b=r(2,9)}
+    $('a').value=a;$('b').value=b;render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
