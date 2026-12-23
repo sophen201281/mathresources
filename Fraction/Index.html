@@ -12,63 +12,105 @@
   padding-bottom:env(safe-area-inset-bottom,0px);
   --bg:#f3efe6; --panel:#fffdf8; --ink:#25211b; --muted:#6a6256; --line:#d9d1c1;
   --accent:#1f6f5c; --accent-ink:#ffffff; --hot:#d9482b;
+  color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#1a1814; --panel:#26231e; --ink:#f2ece0; --muted:#b2a995; --line:#463f34;
     --accent:#5fcfb2; --accent-ink:#10231d; --hot:#ff7a5c;
+    color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#1a1814; --panel:#26231e; --ink:#f2ece0; --muted:#b2a995; --line:#463f34;
   --accent:#5fcfb2; --accent-ink:#10231d; --hot:#ff7a5c;
+  color-scheme:dark;
 }
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center;padding:14px}
-main{width:100%;max-width:680px}
-h1{font-size:clamp(1.3rem,2.4vw,1.9rem);margin:2px 0 4px}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center;
+  padding:14px max(14px,env(safe-area-inset-right,0px)) 14px max(14px,env(safe-area-inset-left,0px))}
+main{width:100%;min-width:0;max-width:680px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+h1{font-size:clamp(1.3rem,2.4vw,1.9rem);margin:0;min-width:0}
+.homeBtn{flex:none;font:inherit;font-weight:700;min-height:44px;padding:0 14px;border:2px solid var(--accent);border-radius:12px;background:var(--panel);color:var(--accent);cursor:pointer;white-space:nowrap;touch-action:manipulation}
 .sub{margin:0 0 10px;color:var(--muted);font-size:.95rem}
 .tray{display:flex;gap:10px;justify-content:space-between;margin-bottom:10px}
-.pick{flex:1;min-width:0;font-size:.9rem;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:6px 4px 4px;cursor:grab;touch-action:none;color:var(--ink);font:inherit;font-weight:700;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none}
+.pick{flex:1;min-width:0;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:6px 4px 4px;cursor:grab;touch-action:none;color:var(--ink);font:inherit;font-size:clamp(.8rem,3.8vw,1rem);font-weight:700;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none}
 .pick canvas{width:100%;max-width:80px;height:auto;aspect-ratio:1/1;pointer-events:none}
-.pick:focus-visible,.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.stage{position:relative;width:100%;height:clamp(360px,64vh,720px);height:clamp(360px,64dvh,720px);margin:0 auto;background:#fffdf8;border:3px dashed #cfc5ae;border-radius:24px;overflow:hidden}
+.pick:focus-visible,.btn:focus-visible,.chip:focus-visible,.homeBtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.stage{position:relative;width:100%;height:clamp(300px,58vh,720px);height:clamp(300px,58dvh,720px);margin:0 auto;background:#fffdf8;border:3px dashed #cfc5ae;border-radius:24px;overflow:hidden}
 .stage.over{border-color:var(--accent);background:#f2fbf7}
 .stage.has{border-style:solid;border-color:var(--line)}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%}
-.hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#8a806c;font-weight:700;font-size:1.15rem;padding:30px;pointer-events:none}
+.hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#6a6256;font-weight:700;font-size:1.15rem;padding:30px;pointer-events:none}
 .hint.off{display:none}
 .ghost{position:fixed;z-index:50;pointer-events:none;width:96px;height:96px;margin:-48px 0 0 -48px;filter:drop-shadow(0 8px 8px rgba(0,0,0,.25));transform:scale(1.15)}
 .panel{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px 12px;margin-top:10px}
 .line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .lbl{font-weight:700;margin-right:auto}
-.btn,.chip{font:inherit;font-weight:700;border:2px solid var(--accent);background:transparent;color:var(--accent);border-radius:12px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+.btn,.chip{font:inherit;font-weight:700;border:2px solid var(--accent);background:transparent;color:var(--accent);border-radius:12px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+.btn:disabled{opacity:.4;cursor:default}
 .btn.on,.chip.on{background:var(--accent);color:var(--accent-ink)}
 .step{font-size:1.4rem;line-height:1;padding:0}
 .count{min-width:2ch;text-align:center;font-size:1.5rem;font-weight:800}
 .chips{display:flex;gap:6px;margin-top:8px}
-.chip{flex:1;padding:0}
+.chip{flex:1;min-width:0;padding:0}
 .info{margin:10px 2px 0;min-height:2.8em;font-size:1.05rem}
-.sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);padding:0;cursor:pointer}
+.sw{flex:none;width:40px;height:40px;border-radius:50%;border:3px solid var(--line);padding:0;cursor:pointer}
 .sw.on{border-color:var(--ink)}
 .sw:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
 .layout{display:block}
-.right{min-width:0}
-@media (min-width:860px),(orientation:landscape) and (min-width:600px){
-  body{padding:22px}
+.left,.right{min-width:0}
+
+/* small phones */
+@media (max-width:420px){
+  body{padding-top:10px;padding-bottom:10px}
+  .tray{gap:6px}
+  .panel{padding:8px}
+  .actions{width:100%}
+  .actions{gap:5px}
+  .actions button{flex:1 0 auto;padding:0 5px;font-size:clamp(.8rem,3.9vw,1rem)}
+}
+/* tablets in portrait */
+@media (min-width:600px) and (orientation:portrait){
+  main{max-width:820px}
+  .pick canvas{max-width:96px}
+  .info{font-size:1.2rem}
+}
+/* side by side: desktops and landscape screens */
+@media (min-width:860px),(orientation:landscape) and (min-width:560px){
   main{max-width:1320px}
-  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:22px;align-items:start}
-  .stage{height:clamp(420px,calc(100vh - 230px),900px);height:clamp(420px,calc(100dvh - 230px),900px)}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,360px);gap:clamp(10px,2vw,22px);align-items:start}
+  .stage{height:clamp(300px,calc(100vh - 230px),900px);height:clamp(300px,calc(100dvh - 230px),900px)}
   .right>.panel:first-child{margin-top:0}
   .pick canvas{max-width:96px}
 }
-@media (max-height:520px){.sub{display:none}.pick canvas{max-width:48px}.pick{padding:4px}.stage{height:max(260px,calc(100vh - 110px))}}
+/* short screens: phones turned sideways */
+@media (orientation:landscape) and (max-height:520px){
+  body{padding-top:8px;padding-bottom:8px}
+  .sub{display:none}
+  h1{font-size:1.15rem}
+  .tray{margin-bottom:6px;gap:6px}
+  .pick{flex-direction:row;justify-content:center;gap:4px;padding:2px 4px;min-height:44px;font-size:.85rem}
+  .pick canvas{width:36px;max-width:36px}
+  .stage{height:max(200px,calc(100vh - 126px));height:max(200px,calc(100dvh - 126px))}
+  .panel{padding:6px 8px;margin-top:6px}
+}
+/* very small phones turned sideways: picture above its name */
+@media (orientation:landscape) and (max-height:520px) and (max-width:700px){
+  .pick{flex-direction:column;gap:0;font-size:.65rem;padding:2px}
+  .stage{height:max(180px,calc(100vh - 135px));height:max(180px,calc(100dvh - 135px))}
+}
 </style>
 </head>
 <body>
 <main>
-  <h1>Fraction pictures</h1>
-  <p class="sub">Drag a fruit onto the canvas and choose the parts. The knife cuts it for you.</p>
+  <header class="top">
+    <h1>Fraction pictures</h1>
+  </header>
+  <p class="sub">Drag or tap a fruit and choose the parts. The knife cuts it for you.</p>
 
   <div class="layout"><div class="left">
   <div class="tray" id="tray">
@@ -103,8 +145,11 @@ h1{font-size:clamp(1.3rem,2.4vw,1.9rem);margin:2px 0 4px}
       <button class="sw on" data-c="#d9482b" style="background:#d9482b" aria-label="Red pen"></button>
       <button class="sw" data-c="#2457c5" style="background:#2457c5" aria-label="Blue pen"></button>
       <button class="sw" data-c="#25211b" style="background:#25211b" aria-label="Black pen"></button>
-      <button class="btn" id="clearInk" style="margin-left:auto">Clear pen</button>
-      <button class="btn" id="reset">Start over</button>
+      <div class="actions">
+        <button class="btn" id="clearInk">Clear pen</button>
+        <button class="btn" id="reset">Start over</button>
+        <button class="homeBtn" onclick="window.location.href='../index.html'">🏡 Home</button>
+      </div>
     </div>
   </div>
   </div></div>
@@ -310,8 +355,8 @@ h1{font-size:clamp(1.3rem,2.4vw,1.9rem);margin:2px 0 4px}
     ic.lineCap='round';ic.lineJoin='round';
     strokes.forEach(function(s){
       ic.strokeStyle=s.c;ic.lineWidth=Math.max(3,M*.012);ic.beginPath();
-      s.p.forEach(function(q,i){var x=q[0]*W,y=q[1]*H;if(i)ic.lineTo(x,y);else ic.moveTo(x,y)});
-      if(s.p.length===1)ic.lineTo(s.p[0][0]*W+.1,s.p[0][1]*H);
+      s.p.forEach(function(q,i){var x=W/2+q[0]*M,y=H/2+q[1]*M;if(i)ic.lineTo(x,y);else ic.moveTo(x,y)});
+      if(s.p.length===1)ic.lineTo(W/2+s.p[0][0]*M+.1,H/2+s.p[0][1]*M);
       ic.stroke();
     });
   }
@@ -426,18 +471,19 @@ h1{font-size:clamp(1.3rem,2.4vw,1.9rem);margin:2px 0 4px}
     }
     return -1;
   }
-  function pos(e){var r=ink.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+  function pos(e){var r=ink.getBoundingClientRect();return {x:e.clientX-r.left-ink.clientLeft,y:e.clientY-r.top-ink.clientTop}}
+  function inkPoint(q){return [(q.x-W/2)/M,(q.y-H/2)/M]}
   ink.addEventListener('pointerdown',function(e){
     try{ink.setPointerCapture(e.pointerId)}catch(_){}
     var q=pos(e);
-    if(penOn){drawing={c:penColor,p:[[q.x/W,q.y/H]]};strokes.push(drawing);renderInk()}
+    if(penOn){drawing={c:penColor,p:[inkPoint(q)]};strokes.push(drawing);renderInk()}
     else{
       tapX=e.clientX;tapY=e.clientY;grab=null;
       if(cur){var gi=hit(q.x,q.y);if(gi>=0)grab={i:gi,qx:q.x,qy:q.y,ox:sp[gi].x,oy:sp[gi].y,moved:false}}
     }
   });
   ink.addEventListener('pointermove',function(e){
-    if(drawing){var d=pos(e);drawing.p.push([d.x/W,d.y/H]);renderInk();return}
+    if(drawing){drawing.p.push(inkPoint(pos(e)));renderInk();return}
     if(grab){
       if(!grab.moved&&Math.hypot(e.clientX-tapX,e.clientY-tapY)>6){
         grab.moved=true;dragI=grab.i;
