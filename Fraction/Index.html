@@ -28,7 +28,7 @@
 }
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center;
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2","Trebuchet MS","Khmer OS","Khmer Sangam MN","Noto Sans Khmer",system-ui,sans-serif;display:flex;justify-content:center;
   padding:14px max(14px,env(safe-area-inset-right,0px)) 14px max(14px,env(safe-area-inset-left,0px))}
 main{width:100%;min-width:0;max-width:680px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
@@ -102,6 +102,49 @@ h1{font-size:clamp(1.3rem,2.4vw,1.9rem);margin:0;min-width:0}
 @media (orientation:landscape) and (max-height:520px) and (max-width:700px){
   .pick{flex-direction:column;gap:0;font-size:.65rem;padding:2px}
   .stage{height:max(180px,calc(100vh - 135px));height:max(180px,calc(100dvh - 135px))}
+}
+.sub:empty{display:none}
+.info{overflow-wrap:anywhere;line-height:1.7}
+/* upright phones: smaller canvas so the part buttons are in reach */
+@media (max-width:599px) and (orientation:portrait){
+  .stage{height:clamp(280px,50vh,560px);height:clamp(280px,50dvh,560px)}
+}
+/* side by side: use the space freed by the removed text */
+@media (min-width:860px) and (min-height:521px),(orientation:landscape) and (min-width:560px) and (min-height:521px){
+  .stage{height:clamp(300px,calc(100vh - 200px),900px);height:clamp(300px,calc(100dvh - 200px),900px)}
+}
+
+/* ---------- all controls in two rows, under the canvas ---------- */
+main{max-width:900px}
+.layout{display:block}
+.stage{height:clamp(220px,calc(100vh - 332px),900px);height:clamp(220px,calc(100dvh - 332px),900px)}
+.right .panel{margin-top:8px;padding:6px}
+.right>.panel:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:clamp(2px,.8vw,8px)}
+.right>.panel:first-child .line,.right>.panel:first-child .chips{display:contents}
+.right .lbl{flex:0 0 100%;margin:0}
+.right>.panel:last-child .line,.right .actions{display:flex;flex-wrap:nowrap;align-items:center;gap:clamp(2px,.8vw,8px)}
+.right .actions{width:auto;flex:1;margin:0;justify-content:flex-end}
+.right .panel button{min-width:0;min-height:44px;padding:0 clamp(2px,1vw,12px);font-size:clamp(.72rem,3.2vw,1rem);white-space:nowrap}
+.right .panel .step{flex:1;font-size:1.3rem}
+.right .panel .chip{flex:1;padding:0}
+.right .count{flex:none;min-width:1.2em;font-size:1.3rem}
+.right .panel .sw{flex:none;width:clamp(26px,7.5vw,40px);height:clamp(26px,7.5vw,40px);min-height:0;padding:0}
+.right .actions button{flex:0 1 auto}
+.right #pen{flex:none}
+@media (max-width:360px){.right .panel{padding:6px 3px}.right .panel .actions button{font-size:.64rem;padding:0 1px}.right .panel button{font-size:.68rem;padding:0 2px}.right .panel .sw{width:24px;height:24px;padding:0}.right .panel .line,.right .panel .actions{gap:2px}}
+@media (min-width:700px){
+  .right .lbl{flex:none;margin-right:8px}
+  .stage{height:clamp(220px,calc(100vh - 338px),900px);height:clamp(220px,calc(100dvh - 338px),900px)}
+}
+/* sideways phones: fruit beside the canvas to save height */
+@media (orientation:landscape) and (max-height:520px){
+  .left{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px}
+  .left .tray{flex-direction:column;margin:0;gap:4px}
+  .left .pick{flex:1;flex-direction:column;justify-content:center;gap:0;padding:1px;min-height:0;font-size:.65rem}
+  .left .pick canvas{width:30px;max-width:30px}
+  .stage{height:max(170px,calc(100vh - 182px));height:max(170px,calc(100dvh - 182px))}
+  .right .panel{margin-top:4px;padding:3px 6px}
+  .right .lbl{flex:none;margin-right:6px}
 }
 </style>
 </head>
@@ -369,22 +412,11 @@ h1{font-size:clamp(1.3rem,2.4vw,1.9rem);margin:0;min-width:0}
   if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener('resize',resize);
 
   /* ---------- info and controls ---------- */
-  function selCount(){var c=0;for(var k in sel)if(sel[k])c++;return c}
   function updateUI(){
     $('count').textContent=n;
     document.querySelectorAll('.chip').forEach(function(ch){ch.classList.toggle('on',Number(ch.textContent)===n)});
     $('minus').disabled=n<=1;$('plus').disabled=n>=12;
-    var el=$('info');
-    if(!cur){el.textContent='Drop a fruit on the canvas to begin.';return}
-    var nm=NAMES[cur],t;
-    if(n===1){el.textContent='The whole '+nm+' is 1 part. Choose 2 or more parts and the knife will cut it.';return}
-    if(anim){el.textContent='Cutting the '+nm+' into '+n+' equal parts...';return}
-    if(!cutDone){el.textContent='Getting ready to cut the '+nm+' into '+n+' equal parts...';return}
-    t=n+' equal parts. Each part is 1/'+n+' of the '+nm+'.';
-    var s=selCount();
-    if(s)t+=' You picked '+s+' of '+n+': '+s+'/'+n+'.';
-    else t+=' Tap a part to pick it, or drag it anywhere.';
-    el.textContent=t;
+    $('info').hidden=!!cur; /* message only shows before a fruit is placed */
   }
   function updateTouch(){
     var live=penOn||(cur&&(n===1||cutDone));
@@ -392,8 +424,7 @@ h1{font-size:clamp(1.3rem,2.4vw,1.9rem);margin:0;min-width:0}
     ink.style.cursor=penOn?'crosshair':((cur&&(n===1||cutDone))?'grab':'default');
   }
   function startCut(delay){
-    if(!cur){$('info').textContent='Drop a fruit on the canvas first, then use the knife.';return}
-    if(n<2){$('info').textContent='Choose 2 or more equal parts first, then use the knife.';return}
+    if(!cur||n<2)return;
     sel={};resetSlices();cutDone=false;
     anim={t0:performance.now()+(delay||0),cuts:buildCuts()};
     kick();updateUI();updateTouch();
