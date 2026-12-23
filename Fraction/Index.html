@@ -110,7 +110,7 @@ h1{font-size:clamp(1.3rem,2.4vw,1.9rem);margin:0;min-width:0}
   <header class="top">
     <h1>Fraction pictures</h1>
   </header>
-  <p class="sub">Drag or tap a fruit and choose the parts. The knife cuts it for you.</p>
+  <p class="sub"></p>
 
   <div class="layout"><div class="left">
   <div class="tray" id="tray">
@@ -122,32 +122,32 @@ h1{font-size:clamp(1.3rem,2.4vw,1.9rem);margin:0;min-width:0}
   <div class="stage" id="stage">
     <canvas id="base"></canvas>
     <canvas id="ink"></canvas>
-    <div class="hint" id="hint">Drop a fruit here</div>
+    <div class="hint" id="hint"></div>
   </div>
   </div>
   <div class="right">
 
   <div class="panel">
     <div class="line">
-      <span class="lbl">Equal parts</span>
+      <span class="lbl">ចំណែកស្មើ</span>
       <button class="btn step" id="minus" aria-label="Fewer parts">−</button>
       <span class="count" id="count" aria-live="polite">2</span>
       <button class="btn step" id="plus" aria-label="More parts">+</button>
     </div>
     <div class="chips" id="chips"></div>
-    <div class="line" style="margin-top:8px"><button class="btn" id="rejoin">Put parts back together</button></div>
-    <p class="info" id="info" aria-live="polite">Drop a picture on the canvas to begin.</p>
+    <div class="line" style="margin-top:8px"><button class="btn" id="rejoin">ផ្គុំវិញ</button></div>
+    <p class="info" id="info" aria-live="polite">ទាញរូបភាពដាក់លើផ្ទាងខាងក្រោមដើម្បីចាប់ផ្តើមDrop a picture on the canvas to begin.</p>
   </div>
 
   <div class="panel">
     <div class="line">
-      <button class="btn" id="pen" aria-pressed="false">Pen</button>
+      <button class="btn" id="pen" aria-pressed="false">សរសេរ</button>
       <button class="sw on" data-c="#d9482b" style="background:#d9482b" aria-label="Red pen"></button>
       <button class="sw" data-c="#2457c5" style="background:#2457c5" aria-label="Blue pen"></button>
       <button class="sw" data-c="#25211b" style="background:#25211b" aria-label="Black pen"></button>
       <div class="actions">
-        <button class="btn" id="clearInk">Clear pen</button>
-        <button class="btn" id="reset">Start over</button>
+        <button class="btn" id="clearInk">លុប</button>
+        <button class="btn" id="reset">ចាប់ផ្តើម</button>
         <button class="homeBtn" onclick="window.location.href='../index.html'">🏡 Home</button>
       </div>
     </div>
