@@ -5,513 +5,275 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fruit Tree</title>
 <style>
-*{
-    box-sizing:border-box;
-    -webkit-tap-highlight-color:transparent;
-}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#dff5ff;font-family:Arial,sans-serif;
+  overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 
-html,body{
-    height:100%;
-}
+#fruitbar,#bottombar{position:fixed;z-index:9999;display:flex;gap:6px}
+#fruitbar{left:calc(6px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);
+  flex-direction:column;max-height:calc(100% - 140px);overflow-y:auto;padding:3px}
+#bottombar{left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:max-content;max-width:calc(100% - 12px);flex-wrap:wrap;justify-content:center;
+  padding:6px 8px;border-radius:24px;background:rgba(255,255,255,.8)}
 
-body{
-    margin:0;
-    overflow:hidden;
-    background:#dff5ff;
-    font-family:Arial,sans-serif;
-    overscroll-behavior:none;
-    touch-action:none;               /* no browser scroll/zoom gestures */
-    user-select:none;
-    -webkit-user-select:none;
-    -webkit-touch-callout:none;
-}
+button,a{border:0;background:#fff;color:#333;border-radius:10px;cursor:pointer;text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:6px 10px;
+  font:inherit;font-size:clamp(12px,3.4vw,15px);white-space:nowrap;flex:0 0 auto;
+  box-shadow:0 2px 6px rgba(0,0,0,.15);touch-action:manipulation}
+button:active{transform:scale(.95)}
+button.active{background:#1976D2;color:#fff}
+#fruitbar button{border-radius:50%;padding:clamp(5px,1.4vmin,10px)}
+#fruitbar img{width:clamp(28px,8vmin,44px);height:clamp(28px,8vmin,44px);object-fit:contain;pointer-events:none}
 
-/* Everything scales from this one value */
-:root{
-    --tree-size:min(420px, 88vw, 62vh);
-    --tree-size:min(420px, 88vw, 62dvh);
-    --btn-img:clamp(28px, 8vw, 40px);
-}
+#draw{position:fixed;left:0;top:0;width:100%;height:100%;z-index:5000;pointer-events:none;touch-action:none}
+#draw.on{pointer-events:auto;cursor:crosshair}
 
-/* LEFT BAR */
-#fruitbar{
-    position:fixed;
-    left:calc(8px + env(safe-area-inset-left));
-    top:50%;
-    transform:translateY(-50%);
-    display:flex;
-    flex-direction:column;
-    gap:clamp(6px, 1.5vh, 10px);
-    z-index:9999;
-    max-height:calc(100% - 90px);
-    overflow:auto;
-}
-
-#fruitbar button{
-    background:rgba(255,255,255,0.75);
-    border-radius:50%;
-    padding:clamp(6px, 1.6vw, 10px);
-    display:flex;
-    flex:0 0 auto;
-}
-
-/* BOTTOM BAR */
-#bottombar{
-    position:fixed;
-    bottom:calc(8px + env(safe-area-inset-bottom));
-    left:50%;
-    transform:translateX(-50%);
-    display:flex;
-    flex-wrap:nowrap;
-    gap:6px;
-    z-index:9999;
-    background:rgba(255,255,255,0.75);
-    padding:6px 10px;
-    border-radius:40px;
-    backdrop-filter:blur(8px);
-    -webkit-backdrop-filter:blur(8px);
-    max-width:calc(100vw - 16px);
-    overflow-x:auto;
-    scrollbar-width:none;
-}
-#bottombar::-webkit-scrollbar{ display:none; }
-
-/* BUTTONS */
-button, a{
-    border:none;
-    background:white;
-    padding:8px 12px;
-    border-radius:10px;
-    cursor:pointer;
-    text-decoration:none;
-    color:#333;
-    font-size:clamp(12px, 3.4vw, 15px);
-    white-space:nowrap;
-    flex:0 0 auto;
-    box-shadow:0 2px 6px rgba(0,0,0,.15);
-    touch-action:manipulation;
-    display:inline-flex;
-    align-items:center;
-}
-
-button:active{ transform:scale(0.95); }
-
-button.active{
-    background:#2196F3;
-    color:#fff;
-}
-
-button img{
-    width:var(--btn-img);
-    height:var(--btn-img);
-    object-fit:contain;
-    pointer-events:none;
-}
-
-/* CANVAS - only catches input while a draw tool is on */
-#draw{
-    position:fixed;
-    inset:0;
-    width:100%;
-    height:100%;
-    z-index:5000;                    /* above trees, below the bars */
-    pointer-events:none;
-    touch-action:none;
-}
-#draw.on{
-    pointer-events:auto;
-    cursor:crosshair;
-}
-
-/* WORKSPACE */
-#workspace{
-    position:fixed;
-    inset:0;
-    overflow:hidden;
-}
-
-/* TREE */
-.treeGroup{
-    position:absolute;
-    left:0;
-    top:0;
-    width:var(--tree-size);
-    height:var(--tree-size);
-    touch-action:none;               /* must be in CSS, not set at pointerdown */
-    cursor:grab;
-    will-change:transform;
-    transform:translate3d(0,0,0);
-}
-.treeGroup.dragging{ cursor:grabbing; }
-
-.treeImage{
-    position:absolute;
-    inset:0;
-    width:100%;
-    height:100%;
-    object-fit:contain;
-    pointer-events:none;
-    -webkit-user-drag:none;
-}
-
-/* FRUIT */
-.fruit{
-    position:absolute;
-    width:17%;
-    aspect-ratio:1;
-    min-width:34px;
-    touch-action:none;
-    cursor:grab;
-    will-change:transform;
-    border-radius:50%;
-}
-.fruit img{
-    width:100%;
-    height:100%;
-    pointer-events:none;
-    -webkit-user-drag:none;
-}
-
-/* SELECT */
-.selectedFruit{
-    outline:3px solid #2196F3;
-}
+/* The scene: one point at the centre of the free space. Everything inside scales together. */
+#world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.treeGroup{position:absolute;width:400px;height:400px;touch-action:none;cursor:grab}
+.treeImage{position:absolute;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.fruit{position:absolute;width:17%;aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab}
+.fruit img{width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.selectedFruit{outline:4px solid #2196F3}
 </style>
 </head>
 <body>
 
-<!-- FRUIT BAR -->
 <div id="fruitbar">
-    <button onclick="addFruit('apple.png')" aria-label="Add apple"><img src="assets/apple.png" alt="" draggable="false"></button>
-    <button onclick="addFruit('orange.png')" aria-label="Add orange"><img src="assets/orange.png" alt="" draggable="false"></button>
-    <button onclick="addFruit('mango.png')" aria-label="Add mango"><img src="assets/mango.png" alt="" draggable="false"></button>
+  <button onclick="addFruit('apple.png')" aria-label="Add apple"><img src="assets/apple.png" alt="" draggable="false"></button>
+  <button onclick="addFruit('orange.png')" aria-label="Add orange"><img src="assets/orange.png" alt="" draggable="false"></button>
+  <button onclick="addFruit('mango.png')" aria-label="Add mango"><img src="assets/mango.png" alt="" draggable="false"></button>
 </div>
 
-<!-- BOTTOM BAR -->
 <div id="bottombar">
-    <button onclick="addNewTree()">🌳 ដើមឈើ</button>
-    <button id="btnDraw" onclick="setMode('draw')">✏️ សរសេរ</button>
-    <button id="btnErase" onclick="setMode('erase')">🧽 លុប</button>
-    <button onclick="clearCanvas()">🧹 សម្អាត</button>
-    <a href="../index.html">Home</a>
+  <button onclick="addNewTree()">🌳 ដើមឈើ</button>
+  <button id="btnDraw" onclick="setMode('draw')">✏️ សរសេរ</button>
+  <button id="btnErase" onclick="setMode('erase')">🧽 លុប</button>
+  <button onclick="clearCanvas()">🧹 សម្អាត</button>
+  <a href="../index.html">Home</a>
 </div>
 
-<div id="workspace"></div>
+<div id="world"></div>
 <canvas id="draw"></canvas>
 
 <script>
-const canvas = document.getElementById("draw");
-const ctx = canvas.getContext("2d");
-const workspace = document.getElementById("workspace");
+const $ = id => document.getElementById(id);
+const canvas = $("draw"), ctx = canvas.getContext("2d"), world = $("world");
+const SIZE = 400, SLOP = 6, DOUBLE_TAP = 300;
 
-let mode = null;                 // null | "draw" | "erase"
-let selectedTree = null;
-let selectedFruit = null;
-let zTop = 10;
+let view = {x:0, y:0, k:1, dpr:1, w:0, h:0};
+let mode = null, strokes = [], live = null, liveId = null;
+let selectedTree = null, selectedFruit = null, zTop = 10;
 
-const DOUBLE_TAP = 300;
-const TAP_SLOP = 6;              // px of movement before a tap becomes a drag
+document.addEventListener("contextmenu", e => e.preventDefault());
 
-workspace.addEventListener("contextmenu", e => e.preventDefault());
+/* ---------- LAYOUT: fit the whole scene into the free space ---------- */
+function layout(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const left = $("fruitbar").getBoundingClientRect().right + 4;
+  const bottom = $("bottombar").getBoundingClientRect().top - 4;
+  const halfW = (w - left - 4) / 2, halfH = (bottom - 4) / 2;
 
-/* ------------------------------------------------------------------ */
-/* GENERIC SMOOTH DRAG HELPER                                         */
-/* Pointer capture + one rAF update per frame + touch-action in CSS   */
-/* ------------------------------------------------------------------ */
-function makeDraggable(el, h){
-    let id = null, sx = 0, sy = 0, dx = 0, dy = 0;
-    let moved = false, raf = 0;
+  // how far the scene reaches from its centre
+  let ex = SIZE/2, ey = SIZE/2;
+  const reach = (x, y) => { ex = Math.max(ex, Math.abs(x)); ey = Math.max(ey, Math.abs(y)); };
+  world.querySelectorAll(".treeGroup").forEach(t => { reach(t._x, t._y); reach(t._x+SIZE, t._y+SIZE); });
+  strokes.forEach(s => { if(!s.erase) s.pts.forEach(p => reach(p.x, p.y)); });
 
-    function frame(){
-        raf = 0;
-        h.move(dx, dy);
-    }
+  const k = Math.max(0.1, Math.min(420/SIZE, halfW/ex, halfH/ey));
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  view = {x:left + halfW, y:4 + halfH, k, dpr, w, h};
 
-    function finish(cancelled){
-        if(id === null) return;
-        try{ el.releasePointerCapture(id); }catch(_){}
-        id = null;
-        if(raf){ cancelAnimationFrame(raf); raf = 0; }
-
-        if(moved){
-            h.move(dx, dy);
-            h.end && h.end();
-        }else if(!cancelled){
-            h.tap && h.tap();
-        }
-    }
-
-    el.addEventListener("pointerdown", e=>{
-        if(mode) return;                                   // drawing: ignore
-        if(id !== null) return;                            // single pointer only
-        if(e.pointerType === "mouse" && e.button !== 0) return;
-        e.stopPropagation();
-        id = e.pointerId;
-        sx = e.clientX; sy = e.clientY;
-        dx = dy = 0;
-        moved = false;
-        el.setPointerCapture(id);
-        h.start(e);
-    });
-
-    el.addEventListener("pointermove", e=>{
-        if(e.pointerId !== id) return;
-        e.stopPropagation();
-        dx = e.clientX - sx;
-        dy = e.clientY - sy;
-        if(!moved){
-            if(Math.hypot(dx, dy) < TAP_SLOP) return;
-            moved = true;
-            h.dragStart && h.dragStart();
-        }
-        if(!raf) raf = requestAnimationFrame(frame);
-    });
-
-    el.addEventListener("pointerup",    e=>{ if(e.pointerId === id){ e.stopPropagation(); finish(false); } });
-    el.addEventListener("pointercancel",e=>{ if(e.pointerId === id){ finish(true);  } });
-    el.addEventListener("lostpointercapture", e=>{ if(e.pointerId === id){ finish(false); } });
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  world.style.transform = `translate(${view.x}px,${view.y}px) scale(${k})`;
+  redraw();
 }
 
-/* Double-tap helper (per element, so taps on different items never mix) */
-function isDoubleTap(el){
-    const now = performance.now();
-    const hit = now - (el._lastTap || 0) < DOUBLE_TAP;
-    el._lastTap = hit ? 0 : now;
-    return hit;
+let pending = 0;
+function queueLayout(){
+  if(!pending) pending = requestAnimationFrame(() => { pending = 0; endStroke(); layout(); });
+}
+window.addEventListener("resize", queueLayout);
+window.addEventListener("orientationchange", () => setTimeout(queueLayout, 300));
+if(window.ResizeObserver){
+  const ro = new ResizeObserver(queueLayout);
+  ro.observe(canvas); ro.observe($("bottombar"));
 }
 
-/* ------------------------------------------------------------------ */
-/* CANVAS (sharp on retina, keeps drawing on resize)                   */
-/* ------------------------------------------------------------------ */
-function resizeCanvas(){
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const w = Math.round(window.innerWidth  * dpr);
-    const h = Math.round(window.innerHeight * dpr);
-    if(canvas.width === w && canvas.height === h) return;
-
-    const tmp = document.createElement("canvas");
-    tmp.width = canvas.width;
-    tmp.height = canvas.height;
-    if(tmp.width && tmp.height) tmp.getContext("2d").drawImage(canvas, 0, 0);
-
-    canvas.width = w;
-    canvas.height = h;
-    ctx.setTransform(1,0,0,1,0,0);
-    ctx.drawImage(tmp, 0, 0);
-    ctx.setTransform(dpr,0,0,dpr,0,0);
+/* ---------- DRAWING: strokes are saved as points, so they survive rotation ---------- */
+function toWorld(e){
+  return {x:(e.clientX - view.x) / view.k, y:(e.clientY - view.y) / view.k};
 }
-
-/* DRAW */
-let drawId = null, last = null, mid = null;
-
-function strokeSetup(){
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = mode === "erase" ? 25 : 4;
-    ctx.globalCompositeOperation = mode === "erase" ? "destination-out" : "source-over";
+function prepare(s){
+  const {x, y, k, dpr} = view;
+  ctx.setTransform(dpr*k, 0, 0, dpr*k, dpr*x, dpr*y);
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.lineWidth = s.width;
+  ctx.globalCompositeOperation = s.erase ? "destination-out" : "source-over";
 }
-
-canvas.addEventListener("pointerdown", e=>{
-    if(!mode || drawId !== null) return;
-    drawId = e.pointerId;
-    canvas.setPointerCapture(drawId);
-    strokeSetup();
-    last = mid = {x:e.clientX, y:e.clientY};
-    ctx.beginPath();
-    ctx.moveTo(last.x, last.y);
-    ctx.lineTo(last.x + 0.01, last.y);       // dot on single tap
-    ctx.stroke();
+const midpoint = (a, b) => ({x:(a.x+b.x)/2, y:(a.y+b.y)/2});
+function segment(pts, i){
+  const a = pts[i-1], b = pts[i];
+  const from = i > 1 ? midpoint(pts[i-2], a) : a, to = midpoint(a, b);
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.quadraticCurveTo(a.x, a.y, to.x, to.y);
+  ctx.stroke();
+}
+function dot(p){
+  ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + .01, p.y); ctx.stroke();
+}
+function redraw(){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  strokes.forEach(s => {
+    prepare(s);
+    dot(s.pts[0]);
+    for(let i = 1; i < s.pts.length; i++) segment(s.pts, i);
+    dot(s.pts[s.pts.length-1]);
+  });
+}
+canvas.addEventListener("pointerdown", e => {
+  if(!mode || live || (e.pointerType === "mouse" && e.button !== 0)) return;
+  liveId = e.pointerId;
+  canvas.setPointerCapture(liveId);
+  live = {erase: mode === "erase", width: (mode === "erase" ? 25 : 4) / view.k, pts:[toWorld(e)]};
+  strokes.push(live);
+  prepare(live);
+  dot(live.pts[0]);
 });
-
-canvas.addEventListener("pointermove", e=>{
-    if(e.pointerId !== drawId) return;
-    const pts = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-    for(const p of (pts.length ? pts : [e])){
-        const cur = {x:p.clientX, y:p.clientY};
-        const m = {x:(last.x + cur.x)/2, y:(last.y + cur.y)/2};
-        ctx.beginPath();
-        ctx.moveTo(mid.x, mid.y);
-        ctx.quadraticCurveTo(last.x, last.y, m.x, m.y);
-        ctx.stroke();
-        last = cur;
-        mid = m;
-    }
+canvas.addEventListener("pointermove", e => {
+  if(!live || e.pointerId !== liveId) return;
+  let list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  if(!list.length) list = [e];
+  prepare(live);
+  list.forEach(p => { live.pts.push(toWorld(p)); segment(live.pts, live.pts.length-1); });
 });
-
-function endStroke(e){
-    if(e.pointerId !== drawId) return;
-    drawId = null;
-    ctx.globalCompositeOperation = "source-over";
+function endStroke(){
+  if(!live) return;
+  prepare(live);
+  dot(live.pts[live.pts.length-1]);
+  live = liveId = null;
 }
-canvas.addEventListener("pointerup", endStroke);
-canvas.addEventListener("pointercancel", endStroke);
+["pointerup","pointercancel","lostpointercapture"].forEach(type =>
+  canvas.addEventListener(type, e => { if(e.pointerId === liveId) endStroke(); }));
 
-/* TOOLS */
 function setMode(m){
-    mode = (mode === m) ? null : m;
-    canvas.classList.toggle("on", !!mode);
-    document.getElementById("btnDraw").classList.toggle("active", mode === "draw");
-    document.getElementById("btnErase").classList.toggle("active", mode === "erase");
+  endStroke();
+  mode = mode === m ? null : m;
+  canvas.classList.toggle("on", !!mode);
+  $("btnDraw").classList.toggle("active", mode === "draw");
+  $("btnErase").classList.toggle("active", mode === "erase");
 }
+function clearCanvas(){ live = liveId = null; strokes = []; layout(); }
 
-function clearCanvas(){
-    ctx.save();
-    ctx.setTransform(1,0,0,1,0,0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.restore();
+/* ---------- DRAG ---------- */
+function makeDraggable(el, h){
+  let id = null, sx, sy, dx, dy, moved;
+  el.addEventListener("pointerdown", e => {
+    e.stopPropagation();
+    if(mode || id !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
+    id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+    el.setPointerCapture(id);
+    h.start();
+  });
+  el.addEventListener("pointermove", e => {
+    if(e.pointerId !== id) return;
+    dx = e.clientX - sx; dy = e.clientY - sy;
+    if(!moved && Math.hypot(dx, dy) < SLOP) return;
+    moved = true;
+    h.move(dx / view.k, dy / view.k);
+  });
+  const finish = e => {
+    if(e.pointerId !== id) return;
+    id = null;
+    if(moved) h.end && h.end();
+    else if(e.type === "pointerup") h.tap();
+  };
+  ["pointerup","pointercancel","lostpointercapture"].forEach(t => el.addEventListener(t, finish));
 }
+function isDoubleTap(el){
+  const now = performance.now(), hit = now - (el._tap || -1e9) < DOUBLE_TAP;
+  el._tap = hit ? -1e9 : now;
+  return hit;
+}
+// screen limits converted to scene units
+const bounds = () => ({
+  l: -view.x / view.k, r: (view.w - view.x) / view.k,
+  t: -view.y / view.k, b: (view.h - view.y) / view.k
+});
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
-/* ------------------------------------------------------------------ */
-/* TREES                                                              */
-/* ------------------------------------------------------------------ */
+/* ---------- TREES ---------- */
 function setTreePos(tree, x, y){
-    const s = tree.offsetWidth;
-    // keep the tree's centre inside the screen so it can never get lost
-    x = Math.min(Math.max(x, -s/2), window.innerWidth  - s/2);
-    y = Math.min(Math.max(y, -s/2), window.innerHeight - s/2);
-    tree._x = x;
-    tree._y = y;
-    tree.style.transform = `translate3d(${x}px,${y}px,0)`;
+  const b = bounds();
+  tree._x = clamp(x, b.l - SIZE/2, b.r - SIZE/2);
+  tree._y = clamp(y, b.t - SIZE/2, b.b - SIZE/2);
+  tree.style.left = tree._x + "px";
+  tree.style.top = tree._y + "px";
 }
-
-function centerPos(){
-    const s = Math.min(420, window.innerWidth * 0.88, window.innerHeight * 0.62);
-    return {
-        x:(window.innerWidth  - s) / 2,
-        y:(window.innerHeight - s) / 2 - 10
-    };
-}
-
-function addNewTree(){
-    const p = centerPos();
-    // small offset so stacked trees don't hide each other exactly
-    const n = workspace.querySelectorAll(".treeGroup").length;
-    const off = (n % 5) * 16;
-    selectTree(createTree(p.x + off, p.y + off));
-}
-
 function createTree(x, y){
-    const tree = document.createElement("div");
-    tree.className = "treeGroup";
-    tree.style.zIndex = ++zTop;
-    tree.innerHTML = `<img src="assets/tree.png" class="treeImage" alt="" draggable="false">`;
-    workspace.appendChild(tree);
-    setTreePos(tree, x, y);
-
-    let ox = 0, oy = 0;
-    makeDraggable(tree, {
-        start(){
-            selectTree(tree);
-            tree.style.zIndex = ++zTop;
-            ox = tree._x; oy = tree._y;
-        },
-        dragStart(){ tree.classList.add("dragging"); },
-        move(dx, dy){ setTreePos(tree, ox + dx, oy + dy); },
-        end(){ tree.classList.remove("dragging"); },
-        tap(){
-            if(isDoubleTap(tree)){
-                tree.remove();
-                if(selectedTree === tree) selectedTree = null;
-            }
-        }
-    });
-    return tree;
+  const tree = document.createElement("div");
+  tree.className = "treeGroup";
+  tree.style.zIndex = ++zTop;
+  tree.innerHTML = `<img src="assets/tree.png" class="treeImage" alt="" draggable="false">`;
+  world.appendChild(tree);
+  setTreePos(tree, x, y);
+  let ox, oy;
+  makeDraggable(tree, {
+    start(){ selectTree(tree); tree.style.zIndex = ++zTop; ox = tree._x; oy = tree._y; },
+    move(dx, dy){ setTreePos(tree, ox + dx, oy + dy); },
+    tap(){ if(isDoubleTap(tree)){ tree.remove(); selectedTree = null; } }
+  });
+  return tree;
 }
-
+function addNewTree(){
+  const off = (world.children.length % 5) * 16 - SIZE/2;
+  selectTree(createTree(off, off));
+}
 function selectTree(tree){
-    selectedTree = tree;
-    clearFruitSelection();
+  selectedTree = tree;
+  if(selectedFruit) selectedFruit.classList.remove("selectedFruit");
+  selectedFruit = null;
 }
 
-function clearFruitSelection(){
-    if(selectedFruit) selectedFruit.classList.remove("selectedFruit");
-    selectedFruit = null;
-}
-
-/* ------------------------------------------------------------------ */
-/* FRUIT  (positioned in % of the tree so it scales on any screen)     */
-/* ------------------------------------------------------------------ */
+/* ---------- FRUIT (positioned in % of its tree) ---------- */
 function addFruit(img){
-    if(!selectedTree || !selectedTree.isConnected){
-        const trees = workspace.querySelectorAll(".treeGroup");
-        if(trees.length){
-            selectedTree = trees[trees.length - 1];
-        }else{
-            const p = centerPos();
-            selectedTree = createTree(p.x, p.y);
-        }
-    }
+  if(!selectedTree || !selectedTree.isConnected)
+    selectedTree = world.lastElementChild || createTree(-SIZE/2, -SIZE/2);
+  const fruit = document.createElement("div");
+  fruit.className = "fruit";
+  fruit.style.zIndex = ++zTop;
+  fruit.innerHTML = `<img src="assets/${img}" alt="" draggable="false">`;
+  fruit.style.left = (20 + Math.random()*45) + "%";
+  fruit.style.top = (15 + Math.random()*40) + "%";
+  selectedTree.appendChild(fruit);
 
-    const fruit = document.createElement("div");
-    fruit.className = "fruit";
-    fruit.style.zIndex = ++zTop;
-    fruit.innerHTML = `<img src="assets/${img}" alt="" draggable="false">`;
-    fruit.style.left = (20 + Math.random() * 55) + "%";
-    fruit.style.top  = (20 + Math.random() * 50) + "%";
-    selectedTree.appendChild(fruit);
-    setupFruit(fruit);
+  let x, y, cx, cy;
+  makeDraggable(fruit, {
+    start(){
+      selectTree(fruit.parentElement);
+      selectedFruit = fruit;
+      fruit.classList.add("selectedFruit");
+      fruit.style.zIndex = ++zTop;
+      x = fruit.offsetLeft; y = fruit.offsetTop;
+    },
+    move(dx, dy){
+      const b = bounds(), t = fruit.parentElement;
+      cx = clamp(x + dx, b.l - t._x, b.r - t._x - fruit.offsetWidth);
+      cy = clamp(y + dy, b.t - t._y, b.b - t._y - fruit.offsetHeight);
+      fruit.style.left = cx/SIZE*100 + "%";
+      fruit.style.top = cy/SIZE*100 + "%";
+    },
+    tap(){ if(isDoubleTap(fruit)){ fruit.remove(); selectedFruit = null; } }
+  });
 }
 
-function setupFruit(fruit){
-    let startLeft = 0, startTop = 0, minDx = 0, maxDx = 0, minDy = 0, maxDy = 0;
-    let curDx = 0, curDy = 0;
-
-    makeDraggable(fruit, {
-        start(){
-            clearFruitSelection();
-            selectedFruit = fruit;
-            fruit.classList.add("selectedFruit");
-            fruit.style.zIndex = ++zTop;
-
-            const r = fruit.getBoundingClientRect();
-            startLeft = fruit.offsetLeft;
-            startTop  = fruit.offsetTop;
-            // stay inside the screen
-            minDx = -r.left;                        maxDx = window.innerWidth  - r.right;
-            minDy = -r.top;                         maxDy = window.innerHeight - r.bottom;
-            curDx = curDy = 0;
-        },
-        move(dx, dy){
-            curDx = Math.min(Math.max(dx, minDx), maxDx);
-            curDy = Math.min(Math.max(dy, minDy), maxDy);
-            fruit.style.transform = `translate3d(${curDx}px,${curDy}px,0)`;
-        },
-        end(){
-            const p = fruit.parentElement;
-            fruit.style.left = ((startLeft + curDx) / p.clientWidth  * 100) + "%";
-            fruit.style.top  = ((startTop  + curDy) / p.clientHeight * 100) + "%";
-            fruit.style.transform = "";
-        },
-        tap(){
-            if(isDoubleTap(fruit)){
-                fruit.remove();
-                if(selectedFruit === fruit) selectedFruit = null;
-            }
-        }
-    });
-}
-
-/* ------------------------------------------------------------------ */
-/* RESIZE / ROTATE                                                    */
-/* ------------------------------------------------------------------ */
-let resizeRaf = 0;
-function onResize(){
-    if(resizeRaf) return;
-    resizeRaf = requestAnimationFrame(()=>{
-        resizeRaf = 0;
-        resizeCanvas();
-        workspace.querySelectorAll(".treeGroup").forEach(t => setTreePos(t, t._x, t._y));
-    });
-}
-window.addEventListener("resize", onResize);
-window.addEventListener("orientationchange", onResize);
-
-/* INIT */
-resizeCanvas();
-(function init(){
-    const p = centerPos();
-    selectTree(createTree(p.x, p.y));
-})();
+/* ---------- START ---------- */
+layout();
+addNewTree();
 </script>
 </body>
 </html>
