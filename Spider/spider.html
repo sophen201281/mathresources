@@ -55,11 +55,11 @@ button{background:linear-gradient(135deg,#7c5cff,#18a0d8);color:#fff;border:0;bo
     <div class="pad big"><canvas></canvas></div>
   </div>
   <div class="btns">
-    <button id="up">ឡើង +</button>
+    <button id="up">ឡើង+</button>
     <button id="down">ចុះ-</button>
     <button id="clear">លុប</button>
-    <button id="reset">ពីងពាងចុះក្រោម</button>
-    <a class="home" href="../index.html">🏡 ទំព័រដើម</a>
+    <button id="reset">ពីងពាងមក0</button>
+    <a class="home" href="../index.html">🏡ទំព័រដើម</a>
   </div>
 </div>
 <script>
@@ -124,7 +124,7 @@ button{background:linear-gradient(135deg,#7c5cff,#18a0d8);color:#fff;border:0;bo
   });
   document.getElementById('clear').onclick=function(){pads.forEach(function(p){p.clear();});jumps=[];draw();};
   window.addEventListener('resize',function(){pads.forEach(function(p){p.size();});draw();});
-  place(0);msg.textContent='Write your sum, then climb with + or \u2212';
+  place(0);msg.textContent='សរសេរល្បះលេខ បន្ទប់មក ឡើងឬចុះ';
 })();
 </script>
 </body>
