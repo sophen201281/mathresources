@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Split the numbers</title>
-<meta name="claude:search" content="An interactive maths worksheet for primary school. Type two numbers and pick plus, minus or times, and boxes appear for splitting the numbers into tens and ones and working out the answer step by step. Boxes turn green or red as you fill them. Similar to partitioning or place-value split strategy worksheets.">
+<meta name="claude:search" content="An interactive maths worksheet for primary school. Type two numbers and pick plus, minus or times, and boxes appear for splitting two-digit numbers into tens and ones, and 6 to 9 into 5 and some more when both numbers are one digit, or ones to make ten when one number has tens, then working out the answer step by step. Boxes turn green or red as you fill them.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{
@@ -55,6 +55,7 @@ button.primary{background:var(--accent);color:var(--bg)}
 </head>
 <body>
 <main>
+  <a href="../index" style="color:var(--accent);font-weight:700">Home</a>
   <h1>Split the numbers</h1>
   <div class="controls">
     <input id="a" type="number" inputmode="numeric" min="0" max="9999" value="35" aria-label="First number">
@@ -78,10 +79,11 @@ button.primary{background:var(--accent);color:var(--bg)}
 (function(){
   var SYM={'+':'+','-':'\u2212','*':'\u00d7'};
   var $=function(id){return document.getElementById(id)};
-  var W=56,G=8;
+  var W=56,G=8,five=false,sa=null,sb=null;
 
   function parts(n){
     if(n===0)return [0];
+    if(five&&n>5&&n<10)return [5,n-5];
     var s=String(n),r=[];
     for(var i=0;i<s.length;i++){ if(s[i]!=='0')r.push(Number(s[i])*Math.pow(10,s.length-1-i)); }
     return r;
@@ -90,18 +92,32 @@ button.primary{background:var(--accent);color:var(--bg)}
 
   function build(a,op,b){
     var rows=[],partials=[],i;
+    five=a<10&&b<10;
+    sa=sb=null;
+    var one=Math.min(a,b),big=Math.max(a,b),o=big%10;
+    if(one<10&&big>=10&&o>0){
+      if(op==='+'&&o+one>10){
+        var s=[one-(10-o),10-o];
+        if(a===one)sa=s;else sb=s;
+        return [{x:o,op:'+',y:s[1],r:10},{x:big-o,op:'+',y:10,r:big+s[1]},{x:big+s[1],op:'+',y:s[0],r:a+b}];
+      }
+      if(op==='-'&&b===one&&o<one)sb=[o,one-o];
+    }
     if(op==='+'){
       var pa=parts(a),pb=parts(b),mags=[];
       pa.concat(pb).forEach(function(v){var m=mag(v);if(mags.indexOf(m)<0)mags.push(m)});
       mags.sort(function(x,y){return y-x});
       mags.forEach(function(m){
-        var x=pa.filter(function(v){return mag(v)===m})[0]||0;
-        var y=pb.filter(function(v){return mag(v)===m})[0]||0;
-        rows.push({x:x,op:'+',y:y,r:x+y});partials.push(x+y);
+        var xs=pa.filter(function(v){return mag(v)===m});
+        var ys=pb.filter(function(v){return mag(v)===m});
+        for(var k=0;k<Math.max(xs.length,ys.length);k++){
+          var x=xs[k]||0,y=ys[k]||0;
+          rows.push({x:x,op:'+',y:y,r:x+y});partials.push(x+y);
+        }
       });
     }else if(op==='-'){
       var acc=a;
-      parts(b).forEach(function(p){rows.push({x:acc,op:'-',y:p,r:acc-p});acc-=p});
+      (sb||parts(b)).forEach(function(p){rows.push({x:acc,op:'-',y:p,r:acc-p});acc-=p});
       return rows;
     }else{
       parts(a).forEach(function(p){rows.push({x:p,op:'*',y:b,r:p*b});partials.push(p*b)});
@@ -125,8 +141,8 @@ button.primary{background:var(--accent);color:var(--bg)}
     return s+'</svg>';
   }
 
-  function cell(n,split){
-    var p=parts(n);
+  function cell(n,split,own){
+    var p=own||parts(n);
     if(!split||p.length<2)return '<div class="cell"><div class="num">'+n+'</div></div>';
     return '<div class="cell"><div class="num">'+n+'</div>'+arrows(p.length)+
       '<div class="parts">'+p.map(function(v){return box(v,'p')}).join('')+'</div></div>';
@@ -145,7 +161,7 @@ button.primary{background:var(--accent);color:var(--bg)}
     var rows=build(a,op,b),ans=op==='+'?a+b:op==='-'?a-b:a*b;
     state={rows:rows,ans:ans,op:op};
     var splitA=op!=='-',splitB=op!=='*';
-    var h='<div class="top">'+cell(a,splitA)+'<div class="sym">'+SYM[op]+'</div>'+cell(b,splitB)+
+    var h='<div class="top">'+cell(a,splitA,sa)+'<div class="sym">'+SYM[op]+'</div>'+cell(b,splitB,sb)+
       '<div class="sym">=</div><div class="q" id="q">?</div></div><div class="rows">';
     rows.forEach(function(r,i){
       var comm=r.op!=='-';
