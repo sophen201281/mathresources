@@ -12,20 +12,29 @@ body{height:100dvh;display:flex;gap:12px;padding:12px;padding-bottom:max(12px,en
 
 aside{display:flex;flex-direction:column;gap:10px;width:clamp(104px,18vw,170px);min-height:0}
 #shelf{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:8px;padding:10px;background:#fff;border-radius:20px;box-shadow:0 6px 18px #1c24511a}
-.item{width:clamp(44px,11vh,84px);aspect-ratio:1;flex:0 1 auto;min-height:0;padding:6px;border-radius:16px;background:#f3f5fb;cursor:grab;touch-action:none}
-.item img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.item{--base:clamp(40px,10vh,70px);width:calc(var(--base) * var(--k));aspect-ratio:1;flex:0 1 auto;min-height:0;padding:4px;border-radius:16px;background:#f3f5fb;cursor:grab;touch-action:none}
+.item img,.item svg{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+[data-weight="1"]{--k:.65}
+[data-weight="1.5"]{--k:.75}
+[data-weight="2"]{--k:.85}
+[data-weight="3"]{--k:1.05}
+[data-weight="4"]{--k:1.2}
 .actions{display:flex;flex-direction:column;gap:8px}
 .actions>*{min-height:46px;display:grid;place-items:center;border:0;border-radius:14px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;background:#1c2451;color:#fff}
 #reset{background:#f2b632;color:#1c2451}
 :focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
 
 main{flex:1;min-width:0;min-height:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
-.scale{width:min(100cqw,480px,100cqh - 72px);container-type:inline-size;display:flex;flex-direction:column;align-items:center}
-#tray{width:100%;height:30cqw;display:flex;align-items:center;justify-content:center;gap:1cqw;padding:0 2cqw;border-radius:8cqw;background:url("image/tray.png") center/contain no-repeat,#8080802e}
-#tray .item{width:18cqw;background:transparent;padding:0}
-.face{position:relative;width:70cqw;height:70cqw;border-radius:5%;background:url("image/background.png") center/contain no-repeat;box-shadow:0 8px 24px #1c245126}
-.face::after{content:"";position:absolute;inset:0;background:url("image/face-box.png") center/contain no-repeat;pointer-events:none}
-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.scale{width:min(100cqw,460px,(100cqh - 72px) * .83);container-type:inline-size;display:flex;flex-direction:column;align-items:center}
+#tray{width:100%;height:30cqw;display:flex;align-items:flex-end;justify-content:center;gap:1cqw;padding:0 3cqw 4cqw;position:relative}
+#tray::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:5cqw;border-radius:1cqw 1cqw 6cqw 6cqw;background:linear-gradient(#f4f6fa,#aab2c5 55%,#7d869d);box-shadow:0 4px 10px #1c245133}
+#tray .item{width:calc(20cqw * var(--k));background:transparent;padding:0;position:relative;z-index:1}
+.stem{width:12cqw;height:5cqw;background:linear-gradient(90deg,#7d869d,#e6e9f1,#7d869d)}
+.body{width:80cqw;padding:5cqw;border-radius:16cqw 16cqw 8cqw 8cqw;background:linear-gradient(160deg,#4867d6,#22337f);box-shadow:0 10px 26px #1c245140,inset 0 2px 0 #ffffff55}
+.face{position:relative;width:100%;aspect-ratio:1;border-radius:50%;background:#fff;border:2cqw solid #d5dae7;box-shadow:inset 0 4px 14px #1c245133}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.feet{width:66cqw;display:flex;justify-content:space-between}
+.feet i{width:14cqw;height:3cqw;background:#1c2451;border-radius:0 0 3cqw 3cqw}
 output{font-size:clamp(18px,4vmin,28px);font-weight:700;padding:4px 24px;background:#fff;border-radius:40px;white-space:nowrap}
 output.full{background:#fde2df;color:#a3221a}
 
@@ -35,7 +44,7 @@ output.full{background:#fde2df;color:#a3221a}
   body{flex-direction:column-reverse}
   aside{width:100%}
   #shelf{flex:none;flex-direction:row;min-height:76px}
-  .item{width:min(16vw,64px)}
+  .item{--base:min(16vw,60px)}
   .actions{display:grid;grid-template-columns:1fr 1fr}
 }
 </style>
@@ -59,7 +68,9 @@ output.full{background:#fde2df;color:#a3221a}
 <main>
   <div class="scale">
     <div id="tray"></div>
-    <div class="face"><canvas id="dial"></canvas></div>
+    <div class="stem"></div>
+    <div class="body"><div class="face"><canvas id="dial"></canvas></div></div>
+    <div class="feet"><i></i><i></i></div>
   </div>
   <output id="readout"></output>
 </main>
@@ -76,7 +87,7 @@ let drag = null, shown = 0;
 const total = () => [...tray.children].reduce((sum, el) => sum + Number(el.dataset.weight), 0);
 
 function draw() {
-  const s = canvas.clientWidth, c = s / 2, r = s * 0.3, u = r / 100;
+  const s = canvas.clientWidth, c = s / 2, r = s * 0.38, u = r / 100;
   const dpr = window.devicePixelRatio || 1;
   if (canvas.width !== Math.round(s * dpr)) canvas.width = canvas.height = Math.round(s * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -100,6 +111,9 @@ function draw() {
     if (big) ctx.fillText(i / 10, ...at(i === 100 ? r + 16 * u : r - 25 * u));
   }
 
+  ctx.font = `bold ${22 * u}px Battambang, sans-serif`;
+  ctx.fillText("គក", c, c + 40 * u);
+
   ctx.save();
   ctx.translate(c, c);
   ctx.rotate(shown / MAX * Math.PI * 2);
@@ -115,18 +129,39 @@ function draw() {
   ctx.fill();
 }
 
-/* Move the needle smoothly to the new weight */
+/* Springy needle: it swings a little past the weight, then settles */
+let speed = 0, frame = 0;
 function animate() {
   const diff = total() - shown;
-  shown = Math.abs(diff) < 0.01 ? total() : shown + diff * 0.18;
+  speed = (speed + diff * 0.12) * 0.8;
+  shown += speed;
+  if (Math.abs(diff) < 0.005 && Math.abs(speed) < 0.005) { shown = total(); speed = 0; }
   draw();
-  if (shown !== total()) requestAnimationFrame(animate);
+  if (shown !== total()) frame = requestAnimationFrame(animate);
+}
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+/* The item falls and squashes, then the tray dips under it */
+function land(item) {
+  if (calm.matches) return;
+  item.animate([
+    { transform: "translateY(-12cqw)" },
+    { transform: "translateY(0) scale(1.12, .85)", offset: 0.55 },
+    { transform: "translateY(-2cqw) scale(.96, 1.05)", offset: 0.75 },
+    { transform: "none" }
+  ], { duration: 500, easing: "ease-in" });
+  const dip = Math.min(4 + total(), 12);   // heavier load, deeper dip
+  tray.animate(
+    [0, dip, -dip / 3, dip / 5, 0].map(y => ({ transform: `translateY(${y}px)` })),
+    { duration: 600, delay: 220, easing: "ease-out" });
 }
 
 function update(tooHeavy) {
   readout.textContent = tooHeavy ? `ធ្ងន់លើស ${MAX} គក!` : `ទម្ងន់: ${total()} គក`;
   readout.classList.toggle("full", !!tooHeavy);
-  requestAnimationFrame(animate);
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(animate);
 }
 
 function place(item, onTray) {
@@ -137,6 +172,7 @@ function place(item, onTray) {
     shelf.insertBefore(item, next || null);
   }
   update(tooHeavy);
+  if (onTray && !tooHeavy) land(item);
 }
 
 function move(e) {
@@ -185,6 +221,7 @@ $("reset").onclick = () => {
 
 new ResizeObserver(draw).observe(canvas);
 update();
+document.fonts.load("bold 20px Battambang", "គក").then(draw);
 </script>
 </body>
 </html>
