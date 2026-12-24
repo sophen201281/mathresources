@@ -105,17 +105,34 @@ main{max-width:900px}
   .right .panel{margin-top:4px;padding:3px 6px}
   .right .lbl{flex:none;margin-right:6px}
 }
+.right .actions{flex-wrap:wrap}
+#num{font:inherit;font-weight:800;font-size:1.3rem;width:5em;min-height:44px;text-align:center;border:2px solid var(--accent);border-radius:12px;background:var(--panel);color:var(--ink)}
+#num:disabled{opacity:.4}
+.tray{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pick{font-size:clamp(.68rem,3vw,.95rem)}
+.pick canvas{max-width:46px}
+@media (min-width:600px){.tray{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media (max-width:599px) and (orientation:portrait){.stage{height:max(280px,calc(100vh - 390px));height:max(280px,calc(100dvh - 390px))}}
+@media (orientation:landscape) and (max-height:520px){
+  .left{grid-template-columns:128px minmax(0,1fr)}
+  .left .tray{display:grid;grid-template-columns:1fr 1fr;align-content:start}
+  .left .pick{font-size:.6rem}
+  .left .pick canvas{width:26px}
+}
 </style>
 </head>
 <body>
 <main>
-  <header class="top"><h1>Fraction pictures</h1></header>
   <p class="sub"></p>
   <div class="layout"><div class="left">
   <div class="tray" id="tray">
     <button class="pick" data-type="apple" aria-label="Apple: drag onto the canvas"><canvas width="160" height="160"></canvas>Apple</button>
     <button class="pick" data-type="pizza" aria-label="Pizza: drag onto the canvas"><canvas width="160" height="160"></canvas>Pizza</button>
     <button class="pick" data-type="watermelon" aria-label="Watermelon: drag onto the canvas"><canvas width="160" height="160"></canvas>Watermelon</button>
+    <button class="pick" data-type="circle" aria-label="Circle: drag onto the canvas"><canvas width="160" height="160"></canvas>Circle</button>
+    <button class="pick" data-type="square" aria-label="Square: drag onto the canvas"><canvas width="160" height="160"></canvas>Square</button>
+    <button class="pick" data-type="rectangle" aria-label="Rectangle: drag onto the canvas"><canvas width="160" height="160"></canvas>Rectangle</button>
+    <button class="pick" data-type="triangle" aria-label="Triangle: drag onto the canvas"><canvas width="160" height="160"></canvas>Triangle</button>
   </div>
   <div class="stage" id="stage">
     <canvas id="base"></canvas>
@@ -127,13 +144,13 @@ main{max-width:900px}
   <div class="panel">
     <div class="line">
       <span class="lbl">ចំណែកស្មើ</span>
-      <button class="btn step" id="minus" aria-label="Fewer parts">−</button>
-      <span class="count" id="count" aria-live="polite">–</span>
-      <button class="btn step" id="plus" aria-label="More parts">+</button>
+      <input id="num" type="number" inputmode="numeric" min="1" max="12" aria-label="Number of equal parts, 1 to 12" placeholder="1–12" disabled>
+      <button class="btn" id="apply" aria-label="Cut into this many parts" disabled>✓</button>
+      <button class="btn way" data-way="v" aria-label="Vertical cuts" title="Vertical">│</button>
+      <button class="btn way" data-way="h" aria-label="Horizontal cuts" title="Horizontal">─</button>
+      <button class="btn way" data-way="b" aria-label="Vertical and horizontal cuts" title="Both">┼</button>
     </div>
-    <div class="chips" id="chips"></div>
     <div class="line" style="margin-top:8px"><button class="btn" id="rejoin">ផ្គុំវិញ</button></div>
-    <p class="info" id="info" aria-live="polite">ទាញរូបភាពដាក់លើផ្ទាងខាងក្រោមដើម្បីចាប់ផ្តើមDrop a picture on the canvas to begin.</p>
   </div>
   <div class="panel">
     <div class="line">
@@ -141,6 +158,7 @@ main{max-width:900px}
       <button class="sw on" data-c="#d9482b" style="background:#d9482b" aria-label="Red pen"></button>
       <button class="sw" data-c="#2457c5" style="background:#2457c5" aria-label="Blue pen"></button>
       <button class="sw" data-c="#25211b" style="background:#25211b" aria-label="Black pen"></button>
+      <button class="btn" id="eraser" aria-pressed="false" aria-label="Eraser" title="Eraser">🧽</button>
       <div class="actions">
         <button class="btn" id="clearInk">លុប</button>
         <button class="btn" id="reset">ចាប់ផ្តើម</button>
@@ -155,11 +173,36 @@ main{max-width:900px}
   var $=function(id){return document.getElementById(id)};
   var TAU=Math.PI*2;
 
+  /* ---------- geometry shapes ---------- */
+  var SHAPES={circle:'#5aa9e6',square:'#ffd166',rectangle:'#c59bea',triangle:'#7bd389'};
+  function isBar(t){return t==='square'||t==='rectangle'||t==='triangle'}
+  /* corners of part i in a grid of g.c columns and g.r rows; every part has the same area */
+  function corners(t,i,g,X,Y,R){
+    var col=i%g.c,row=Math.floor(i/g.c),a=col/g.c*2-1,b=(col+1)/g.c*2-1;
+    if(t==='triangle'){
+      var t0=Math.sqrt(row/g.r),t1=Math.sqrt((row+1)/g.r),w=R*1.05,H0=R*1.6,top=Y-R*.9;
+      return [[X+a*w*t0,top+H0*t0],[X+b*w*t0,top+H0*t0],[X+b*w*t1,top+H0*t1],[X+a*w*t1,top+H0*t1]];
+    }
+    var hw=R*(t==='square'?.85:1.15),h=R*(t==='square'?.85:.65),y0=Y-h+row*2*h/g.r,y1=y0+2*h/g.r;
+    return [[X+a*hw,y0],[X+b*hw,y0],[X+b*hw,y1],[X+a*hw,y1]];
+  }
+  /* way: v = vertical cuts, h = horizontal cuts, b = both */
+  function makeGrid(n,way){
+    var r=1;
+    if(way==='h')return {c:1,r:n};
+    if(way==='b')for(var d=2;d*d<=n;d++)if(n%d===0)r=d;
+    return {c:n/r,r:r};
+  }
+  function trace(c,pts){c.beginPath();pts.forEach(function(q,i){if(i)c.lineTo(q[0],q[1]);else c.moveTo(q[0],q[1])});c.closePath()}
+
   /* ---------- picture drawing ---------- */
   function drawItem(c,type,cx,cy,R){
     var g;
     c.save();
-    if(type==='apple'){
+    if(SHAPES[type]){
+      if(type==='circle'){c.beginPath();c.arc(cx,cy,R,0,TAU)}else trace(c,corners(type,0,{c:1,r:1},cx,cy,R));
+      c.fillStyle=SHAPES[type];c.fill();c.strokeStyle='#25211b';c.lineWidth=Math.max(2,R*.035);c.lineJoin='round';c.stroke();
+    }else if(type==='apple'){
       g=c.createRadialGradient(cx-R*.3,cy-R*.3,R*.1,cx,cy,R);
       g.addColorStop(0,'#ff8a78');g.addColorStop(.6,'#d92b2b');g.addColorStop(1,'#9c1620');
       c.fillStyle=g;c.beginPath();c.arc(cx,cy+R*.04,R*.92,0,TAU);c.fill();
@@ -208,10 +251,9 @@ main{max-width:900px}
   /* ---------- state ---------- */
   var stage=$('stage'),base=$('base'),ink=$('ink'),bc=base.getContext('2d'),ic=ink.getContext('2d');
   var W=300,H=400,M=300,R=90,dpr=1,raf=0;
-  var items=[],act=null,MAX=6;
+  var way='v',items=[],act=null,MAX=6;
   var PER=650,GAP=90,SPREAD=500;
-  var strokes=[],penOn=false,penColor='#d9482b';
-  var startText=$('info').textContent;
+  var strokes=[],penOn=false,erasing=false,penColor='#d9482b';
   function resetSlices(o){o.sp=[];o.order=[];o.g=[];for(var j=0;j<Math.max(1,o.n);j++){o.sp.push({x:0,y:0});o.order.push(j);o.g.push(j)}}
   function ease(t){var c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)}
   function io(t){t=Math.max(0,Math.min(1,t));return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
@@ -233,8 +275,8 @@ main{max-width:900px}
       var c=spot(k),count=0;
       items.forEach(function(o){
         o.sp.forEach(function(p,i){
-          var a=-Math.PI/2+(i+.5)*TAU/o.n,r=o.n>1?R*.6:0;
-          if(Math.hypot(o.hx+p.x*M+Math.cos(a)*r-c.x,o.hy+p.y*M+Math.sin(a)*r-c.y)<R*1.4)count++;
+          var d=dir(o,i),r=o.n>1?R*.6:0;
+          if(Math.hypot(o.hx+p.x*M+d.x*r-c.x,o.hy+p.y*M+d.y*r-c.y)<R*1.4)count++;
         });
       });
       if(count<low){low=count;best=k}
@@ -253,9 +295,15 @@ main{max-width:900px}
     c.quadraticCurveTo(-L*.03,-L*.045,0,L*.025);c.quadraticCurveTo(-L*.3,L*.1,-L*.605,L*.055);
     c.closePath();c.fill();c.stroke();c.restore();
   }
-  function buildCuts(n){
+  function buildCuts(o){
+    var n=o.n,k,lines=[];
+    if(isBar(o.type)){
+      for(k=1;k<o.grid.c;k++)lines.push({v:true,k:k});
+      for(k=1;k<o.grid.r;k++)lines.push({v:false,k:k});
+      return lines;
+    }
     var cuts=[],even=n%2===0,i;
-    for(i=0;i<(even?n/2:n);i++)cuts.push({a:-Math.PI/2+i*TAU/n,dia:even});
+    for(i=0;i<(even?n/2:n);i++)cuts.push({a:start(o)+i*TAU/n,dia:even});
     return cuts;
   }
   function cutting(cuts,X,Y,el){
@@ -281,24 +329,39 @@ main{max-width:900px}
 
   /* ---------- connected parts ---------- */
   function group(o,i){return o.order.filter(function(j){return o.g[j]===o.g[i]})}
-  function mid(o,i){return -Math.PI/2+(i+.5)*TAU/o.n}
+  function start(o){return o.type==='circle'&&o.way==='h'?0:-Math.PI/2}
+  function cell(o,i){return {c:i%o.grid.c,r:Math.floor(i/o.grid.c)}}
+  function dir(o,i){
+    if(isBar(o.type)){var q=cell(o,i);return {x:(q.c+.5)/o.grid.c*2-1,y:(q.r+.5)/o.grid.r*2-1}}
+    var a=start(o)+(i+.5)*TAU/o.n;return {x:Math.cos(a),y:Math.sin(a)};
+  }
+  function adjacent(o,i,j){
+    if(isBar(o.type)){var p=cell(o,i),q=cell(o,j);return Math.abs(p.c-q.c)+Math.abs(p.r-q.r)===1}
+    var d=Math.abs(i-j);return d===1||d===o.n-1;
+  }
   /* parts in one group share one offset, so they touch each other */
   function offset(o,i,e){
-    var m=group(o,i),x=0,y=0;
-    m.forEach(function(j){x+=Math.cos(mid(o,j));y+=Math.sin(mid(o,j))});
-    var d=(R*.07*e+(m.length===1&&o.sel[i]?R*.1:0))/m.length;
-    return {x:x*d,y:y*d};
+    var m=group(o,i),x=0,y=0,bar=isBar(o.type);
+    m.forEach(function(j){
+      if(bar){var q=cell(o,j);x+=(q.c-(o.grid.c-1)/2)*R*.015;y+=(q.r-(o.grid.r-1)/2)*R*.015}
+      else{var d=dir(o,j);x+=d.x*R*.015;y+=d.y*R*.015}
+    });
+    x=x*e/m.length;y=y*e/m.length;
+    if(m.length===1&&o.sel[i]){if(bar)y-=R*.14;else{x+=dir(o,i).x*R*.1;y+=dir(o,i).y*R*.1}}
+    return {x:x,y:y};
   }
   function isLeft(o,i){
-    return group(o,i).every(function(j){return Math.cos(mid(o,i))<=Math.cos(mid(o,j))+.001});
+    return group(o,i).every(function(j){return dir(o,i).x<=dir(o,j).x+.001});
+  }
+  function isBottomOfStack(o,i){
+    var m=group(o,i);
+    return m.every(function(j){return Math.abs(dir(o,j).x-dir(o,i).x)<.001})&&m.some(function(j){return dir(o,j).y<dir(o,i).y-.001});
   }
   function connect(o,i){
     var m=group(o,i);
     for(var k=0;k<m.length;k++){
-      var near=[(m[k]+1)%o.n,(m[k]+o.n-1)%o.n];
-      for(var t=0;t<2;t++){
-        var j=near[t];
-        if(o.g[j]===o.g[i])continue;
+      for(var j=0;j<o.n;j++){
+        if(o.g[j]===o.g[i]||!adjacent(o,m[k],j))continue;
         var dx=o.sp[j].x-o.sp[m[k]].x,dy=o.sp[j].y-o.sp[m[k]].y;
         if(Math.hypot(dx,dy)*M<R*.35){
           var id=o.g[j];
@@ -307,6 +370,21 @@ main{max-width:900px}
         }
       }
     }
+  }
+
+  function barCutting(o,X,Y,el){
+    o.anim.cuts.forEach(function(c,k){
+      var pr=(el-k*(PER+GAP))/PER;
+      if(pr<=0)return;
+      var done=pr>=1;pr=io(pr);
+      /* the cut runs along the left edge of part c */
+      var q=corners(o.type,c.v?c.k:c.k*1,c.v?{c:o.grid.c,r:1}:{c:1,r:o.grid.r},X,Y,R),from=q[0],to=c.v?q[3]:q[1];
+      var x=from[0]+(to[0]-from[0])*pr,y=from[1]+(to[1]-from[1])*pr;
+      bc.save();bc.strokeStyle='#fffdf8';bc.lineWidth=Math.max(3,M*.012);bc.lineCap='round';
+      bc.beginPath();bc.moveTo(from[0],from[1]);bc.lineTo(x,y);bc.stroke();
+      if(!done){bc.translate(x,y);bc.rotate(Math.atan2(to[1]-from[1],to[0]-from[0])+.45);drawKnife(bc,R*1.3)}
+      bc.restore();
+    });
   }
 
   /* ---------- render ---------- */
@@ -325,16 +403,17 @@ main{max-width:900px}
       var sc=1;
       if(o.dropAt){var t=Math.min(1,(now-o.dropAt)/500);sc=.25+.75*ease(t);if(t>=1)o.dropAt=0}
       drawItem(bc,o.type,X+o.sp[0].x*M,Y+o.sp[0].y*M,R*sc);
-      if(o.anim)cutting(o.anim.cuts,X,Y,el);
+      if(o.anim)(isBar(o.type)?barCutting(o,X,Y,el):cutting(o.anim.cuts,X,Y,el));
       return;
     }
     var step=TAU/o.n;
     o.order.forEach(function(i){
-      var a0=-Math.PI/2+i*step,a1=a0+step,f=offset(o,i,e);
+      var a0=start(o)+i*step,a1=a0+step,f=offset(o,i,e);
       bc.save();
       bc.translate(o.sp[i].x*M+f.x,o.sp[i].y*M+f.y);
-      bc.save();wedge(X,Y,R*1.5,a0,a1);bc.clip();drawItem(bc,o.type,X,Y,R);bc.restore();
-      wedge(X,Y,R,a0,a1);bc.strokeStyle='#fffdf8';bc.lineWidth=Math.max(3,M*.012);bc.stroke();
+      var bar=isBar(o.type),q=bar?corners(o.type,i,o.grid,X,Y,R):null;
+      bc.save();if(bar)trace(bc,q);else wedge(X,Y,R*1.5,a0,a1);bc.clip();drawItem(bc,o.type,X,Y,R);bc.restore();
+      if(bar)trace(bc,q);else wedge(X,Y,R,a0,a1);bc.strokeStyle='#fffdf8';bc.lineWidth=Math.max(1.5,M*.005);bc.stroke();
       if(o.sel[i])ring();
       bc.restore();
     });
@@ -350,7 +429,8 @@ main{max-width:900px}
     ic.setTransform(dpr,0,0,dpr,0,0);ic.clearRect(0,0,W,H);
     ic.lineCap='round';ic.lineJoin='round';
     strokes.forEach(function(s){
-      ic.strokeStyle=s.c;ic.lineWidth=Math.max(3,M*.012);ic.beginPath();
+      ic.globalCompositeOperation=s.erase?'destination-out':'source-over';
+      ic.strokeStyle=s.c;ic.lineWidth=s.erase?Math.max(24,M*.07):Math.max(3,M*.012);ic.beginPath();
       s.p.forEach(function(q,i){var x=W/2+q[0]*M,y=H/2+q[1]*M;if(i)ic.lineTo(x,y);else ic.moveTo(x,y)});
       if(s.p.length===1)ic.lineTo(W/2+s.p[0][0]*M+.1,H/2+s.p[0][1]*M);
       ic.stroke();
@@ -365,29 +445,34 @@ main{max-width:900px}
 
   /* ---------- info and controls ---------- */
   function updateUI(){
-    $('count').textContent=act?act.n:'–';
-    document.querySelectorAll('.chip').forEach(function(ch){
-      ch.classList.toggle('on',!!act&&Number(ch.textContent)===act.n);ch.disabled=!act;ch.style.opacity=act?1:.4;
+    document.querySelectorAll('.way').forEach(function(b){
+      b.classList.toggle('on',b.getAttribute('data-way')===(act&&act.n>1?act.way:way));
     });
-    $('minus').disabled=!act||act.n<=1;$('plus').disabled=!act||act.n>=12;$('rejoin').disabled=!act;
-    $('info').hidden=!!act;
-    $('info').textContent=items.length?'ប៉ះរូបភាព រួចចុចចំនួនចំណែក · Touch a picture, then press a number.':startText;
-    ink.style.touchAction=(penOn||items.length)?'none':'manipulation';
-    ink.style.cursor=penOn?'crosshair':'pointer';
+    $('num').value=act?act.n:'';
+    $('num').disabled=$('apply').disabled=$('rejoin').disabled=!act;
+    ink.style.touchAction=(penOn||erasing||items.length)?'none':'manipulation';
+    ink.style.cursor=(penOn||erasing)?'crosshair':'pointer';
   }
-  function setParts(v){
+  function setParts(v,again){
     if(!act)return;
-    v=Math.max(1,Math.min(12,v));if(v===act.n)return;
-    act.n=v;act.sel={};act.cut=false;act.anim=null;act.dropAt=0;resetSlices(act);
-    if(v>1){act.anim={t0:performance.now(),cuts:buildCuts(v)};kick()}else draw();
+    v=Math.max(1,Math.min(12,v));if(v===act.n&&!again)return;
+    act.n=v;act.way=way;act.grid=makeGrid(v,way);act.sel={};act.cut=false;act.anim=null;act.dropAt=0;resetSlices(act);
+    if(v>1){act.anim={t0:performance.now(),cuts:buildCuts(act)};kick()}else draw();
     updateUI();
   }
-  [2,3,4,6,8].forEach(function(v){
-    var b=document.createElement('button');b.className='chip';b.textContent=v;
-    b.addEventListener('click',function(){setParts(v)});$('chips').appendChild(b);
+  document.querySelectorAll('.way').forEach(function(b){
+    b.addEventListener('click',function(){
+      way=b.getAttribute('data-way');
+      if(act&&act.n>1)setParts(act.n,true);else updateUI();
+    });
   });
-  $('minus').addEventListener('click',function(){if(act)setParts(act.n-1)});
-  $('plus').addEventListener('click',function(){if(act)setParts(act.n+1)});
+  function applyNumber(){
+    var v=parseInt($('num').value,10);
+    if(!isNaN(v))setParts(v);
+    updateUI();$('num').blur();
+  }
+  $('apply').addEventListener('click',applyNumber);
+  $('num').addEventListener('keydown',function(e){if(e.key==='Enter')applyNumber()});
 
   function dropItem(type){
     if(items.length>=MAX)return;
@@ -440,7 +525,13 @@ main{max-width:900px}
       for(var k=o.order.length-1;k>=0;k--){
         var i=o.order[k],f=offset(o,i,1);
         var dx=px-o.hx-o.sp[i].x*M-f.x,dy=py-o.hy-o.sp[i].y*M-f.y;
-        var rel=((Math.atan2(dy,dx)+Math.PI/2)%TAU+TAU)%TAU;
+        if(isBar(o.type)){
+          bc.setTransform(dpr,0,0,dpr,0,0);
+          trace(bc,corners(o.type,i,o.grid,0,0,R));
+          if(bc.isPointInPath(dx*dpr,dy*dpr))return {o:o,i:i};
+          continue;
+        }
+        var rel=((Math.atan2(dy,dx)-start(o))%TAU+TAU)%TAU;
         if(Math.hypot(dx,dy)<=R*1.05&&Math.floor(rel/step)===i)return {o:o,i:i};
       }
     }
@@ -452,7 +543,7 @@ main{max-width:900px}
   ink.addEventListener('pointerdown',function(e){
     try{ink.setPointerCapture(e.pointerId)}catch(_){}
     var q=pos(e);
-    if(penOn){drawing={c:penColor,p:[inkPoint(q)]};strokes.push(drawing);renderInk();return}
+    if(penOn||erasing){drawing={c:penColor,erase:erasing,p:[inkPoint(q)]};strokes.push(drawing);renderInk();return}
     var h=hit(q.x,q.y);
     if(!h){act=null;grab=null;draw();updateUI();return}
     grab={o:h.o,i:h.i,qx:q.x,qy:q.y,ox:h.o.sp[h.i].x,oy:h.o.sp[h.i].y,moved:false};
@@ -466,7 +557,8 @@ main{max-width:900px}
     if(!grab.moved&&Math.hypot(mx,my)>10){
       grab.moved=true;
       /* pulling to the right takes off a part, unless it is the left one */
-      if(o.cut&&group(o,i).length>1&&!isLeft(o,i)&&mx>Math.abs(my))o.g[i]=Math.max.apply(null,o.g)+1;
+      var pulled=isBottomOfStack(o,i)?(my>0&&my>=Math.abs(mx))||mx>Math.abs(my):!isLeft(o,i)&&mx>Math.abs(my);
+      if(o.cut&&group(o,i).length>1&&pulled)o.g[i]=Math.max.apply(null,o.g)+1;
       grab.m=o.cut?group(o,i):[0];
       grab.from=grab.m.map(function(j){return {x:o.sp[j].x,y:o.sp[j].y}});
       o.order=o.order.filter(function(j){return grab.m.indexOf(j)<0}).concat(grab.m);
@@ -487,9 +579,13 @@ main{max-width:900px}
   });
   ink.addEventListener('pointercancel',function(){drawing=null;grab=null});
 
-  $('pen').addEventListener('click',function(){
-    penOn=!penOn;this.classList.toggle('on',penOn);this.setAttribute('aria-pressed',penOn);updateUI();
-  });
+  function setTool(pen,erase){
+    penOn=pen;erasing=erase;
+    [['pen',pen],['eraser',erase]].forEach(function(t){$(t[0]).classList.toggle('on',t[1]);$(t[0]).setAttribute('aria-pressed',t[1])});
+    updateUI();
+  }
+  $('pen').addEventListener('click',function(){setTool(!penOn,false)});
+  $('eraser').addEventListener('click',function(){setTool(false,!erasing)});
   document.querySelectorAll('.sw').forEach(function(s){
     s.addEventListener('click',function(){
       penColor=s.getAttribute('data-c');
