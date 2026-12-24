@@ -1,355 +1,131 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="km">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>សម្ភារគណិតវិទ្យា</title>
-
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css">
-
-<!-- Khmer Font -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Battambang&display=swap" rel="stylesheet">
-
+<link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&display=swap" rel="stylesheet">
 <style>
-body{
-    background:#f4f6f9;
-    margin:0;
-    padding:0;
-    font-family:'Battambang',sans-serif;
-}
+:root{--ink:#1c2451;--blue:#2f4bbd;--gold:#f2b632;--bg:#f3f5fb;--card:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Battambang',sans-serif;line-height:1.7;min-height:100vh;display:flex;flex-direction:column}
+.wrap{width:min(1180px,100% - 32px);margin-inline:auto}
+header{background:var(--ink);border-bottom:4px solid var(--gold);color:#fff}
+header a{display:flex;align-items:center;gap:14px;padding:16px 0;color:inherit;text-decoration:none}
+.logo{width:46px;height:46px;flex:none;border-radius:12px;background:var(--gold);color:var(--ink);display:grid;place-items:center;font:700 26px sans-serif}
+h1{font:400 clamp(1.15rem,4vw,1.7rem)/1.9 'Moul',serif}
+main{flex:1;padding:24px 0 40px}
 
-/* =========================
-   KHMER FONT
-========================= */
-.font-khmer{
-    font-family:'Battambang',sans-serif;
-}
+/* Celebration banner */
+.event{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,40px);text-align:center;color:#fff;border-radius:22px;padding:clamp(20px,5vw,44px) 20px;margin-bottom:28px;background:var(--c)}
+.event[hidden]{display:none}
+.event h2{font:400 clamp(1.2rem,4.5vw,2.2rem)/2 'Moul',serif}
+.event span{font-size:clamp(2rem,8vw,4rem)}
+.event img{max-width:min(100%,320px);max-height:200px;border-radius:14px}
 
-/* =========================
-   HEADER
-========================= */
-header{
-    background:white;
-    border-radius:18px;
-    padding:12px 20px;
-    margin-top:18px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
-}
-
-.bi{
-    fill:#0d6efd;
-}
-
-/* =========================
-   GRID
-========================= */
-.gridbox{
-    display:grid;
-    grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
-    gap:24px;
-    margin-top:25px;
-    margin-bottom:40px;
-}
-
-/* =========================
-   CARD
-========================= */
-.divclass{
-    background:white;
-    border-radius:20px;
-    overflow:hidden;
-    position:relative;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-    cursor:pointer;
-}
-
-.divclass:hover{
-    transform: translateY(-8px) scale(1.02);
-    box-shadow: 0 14px 28px rgba(0,0,0,0.18);
-}
-
-.divclass:active{
-    transform:scale(0.96);
-}
-
-/* =========================
-   IMAGE
-========================= */
-.divclass img{
-    width:100%;
-    height:190px;
-    object-fit:cover;
-    display:block;
-    background:white;
-}
-
-/* =========================
-   LABEL
-========================= */
-.divclass::after{
-    content:attr(data-title);
-    position:absolute;
-    left:0;
-    bottom:0;
-    width:100%;
-    padding:12px;
-    text-align:center;
-    color:white;
-    font-size:15px;
-    font-weight:bold;
-    background: linear-gradient(transparent, rgba(0,0,0,0.8));
-}
-
-/* =========================
-   FOOTER
-========================= */
-footer{
-    margin-bottom:30px;
-}
-
-.copyright{
-    background:white;
-    border-radius:16px;
-    padding:16px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-}
-
-/* =========================
-   RESPONSIVE
-========================= */
-@media(max-width:768px){
-    .gridbox{
-        grid-template-columns: repeat(auto-fit,minmax(140px,1fr));
-        gap:16px;
-    }
-    .divclass img{
-        height:140px;
-    }
-    .fs-4{
-        font-size:20px !important;
-    }
-}
+.grid{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%/2 - 8px,200px),1fr));gap:clamp(12px,2vw,22px)}
+.grid a{display:flex;flex-direction:column;height:100%;background:var(--card);border:1px solid #dfe3f2;border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .2s,box-shadow .2s,border-color .2s}
+.grid a:hover{transform:translateY(-4px);box-shadow:0 12px 24px #1c245126;border-color:var(--blue)}
+.grid a:active{transform:scale(.97)}
+a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.grid img{width:100%;aspect-ratio:4/3;object-fit:contain;padding:10px;background:#fff}
+.grid b{flex:1;display:grid;place-items:center;text-align:center;padding:10px 8px;border-top:3px solid var(--gold);font-size:clamp(.9rem,2.4vw,1.02rem)}
+footer{background:var(--ink);color:#fff;text-align:center;padding:18px}
+@media (prefers-reduced-motion:reduce){.grid a{transition:none}}
 </style>
 </head>
-
 <body>
 
-<svg style="display: none;">
-<symbol id="bootstrap" viewBox="0 0 118 94">
-<path fill-rule="evenodd" clip-rule="evenodd" d="M24.509 0c-6.733 0-11.715 5.893-11.492 12.284.214 6.14-.064 14.092-2.066 20.577C8.943 39.365 5.547 43.485 0 44.014v4.972c5.547.529 8.943 4.649 10.951 11.153 2.002 6.485 2.28 14.437 2.066 20.577C12.794 88.106 17.776 94 24.51 94H93.5c6.733 0 11.714-5.893 11.491-12.284-.214-6.14.064-14.092 2.066-20.577 2.009-6.504 5.396-10.624 10.943-11.153v-4.972c-5.547-.529-8.934-4.649-10.943-11.153-2.002-6.484-2.28-14.437-2.066-20.577C105.214 5.893 100.233 0 93.5 0H24.508z"></path>
-</symbol>
-</svg>
+<header><div class="wrap">
+  <a href="index.html"><span class="logo" aria-hidden="true">÷</span><h1>សម្ភារគណិតវិទ្យា</h1></a>
+</div></header>
 
-<main>
-<div class="container">
-<header class="d-flex flex-wrap justify-content-center py-3 mb-4 border-bottom">
-<a href="index.html" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-dark text-decoration-none">
-<svg class="bi me-2" width="40" height="32"><use xlink:href="#bootstrap"></use></svg>
-<span class="fs-4 font-khmer">សម្ភារគណិតវិទ្យា</span>
-</a>
-</header>
-</div>
-
-<!-- =========================
-      GRID CARDS
-========================= -->
-<div class="container">
-<div class="gridbox">
-
-<div class="divclass" data-title="តារាងការេ១០០">
-<a href="./100chart/100chart.html"><img src="image/100.jpg" alt="100 Chart"></a>
-</div>
-
-<div class="divclass" data-title="តម្លៃលេខតាមខ្ទង់ ដល់១០០">
-<a href="./Dice/dice.html"><img src="image/placevalue2.jpg" alt="Dice"></a>
-</div>
-
-<div class="divclass" data-title="ការបូកចំនួនដដែលៗ វិធីគុណ">
-<a href="./dots array/dotschart.html"><img src="image/dot.jpg" alt="Dots Array"></a>
-</div>
-
-<div class="divclass" data-title="ពង្រាយចំនួន">
-<a href="./Expanded form/expanded.html"><img src="image/exp.png" alt="Expanded Form"></a>
-</div>
-
-<div class="divclass" data-title="គោល៥ និង១០">
-<a href="./Five and Ten frames/five.html"><img src="image/5frame.png" alt="Five and Ten Frames"></a>
-</div>
-
-<div class="divclass" data-title="ប្រភាគ">
-<a href="./Fraction/Index.html"><img src="image/fraction.png" alt="Fraction"></a>
-</div>
-
-<div class="divclass" data-title="វិធីបូក គុណមានលក្ខណៈត្រឡប់">
-<a href="./New Counters/Counters.html"><img src="image/add.png" alt="Counters"></a>
-</div>
-
-<div class="divclass" data-title="បន្ទាត់លេខ">
-<a href="./Numberline/numberline.html"><img src="image/numberline.png" alt="Numberline"></a>
-</div>
-
-<div class="divclass" data-title="ប្រៀបធៀបចំនួន">
-<a href="./placevaluechart/placevaluechart.html"><img src="image/3.png" alt="Place Value"></a>
-</div>
-
-<div class="divclass" data-title="នាឡិកា">
-<a href="./Time/time.html"><img src="image/clock.png" alt="Clock"></a>
-</div>
-
-<div class="divclass" data-title="ចាប់ក្រុម គុណ ចែក">
-<a href="./scale/scale.html"><img src="image/Group.png" alt="Scale"></a>
-</div>
-
-<div class="divclass" data-title="រង្វាស់ប្រវែង">
-<a href="./patterning/pattern.html"><img src="image/measure.png" alt="Pattern"></a>
-</div>
-
-<div class="divclass" data-title="រៀបលេខតាមលំដាប់">
-<a href="./ordernumber/index.html"><img src="image/order.png" alt="Order Number"></a>
-</div>
-
-<div class="divclass" data-title="ដើមឈើគណិតវិទ្យា">
-<a href="./Tree/index.html"><img src="image/tree.png" alt="Fruits Tree"></a>
-</div>
-
-<div class="divclass" data-title="តារាងតម្លៃលេខតាមខ្ទង់">
-<a href="./Test/index.html"><img src="image/writing.png" alt="Test"></a>
-</div>
-
-<div class="divclass" data-title="ជញ្ជីងថ្លឹងទម្ងន់">
-<a href="./Weight Scale/Index.html"><img src="image/scale.png" alt="Weight Scale"></a>
-</div>
-
-<div class="divclass" data-title="ផ្គូផ្គងចំនួន">
-<a href="./Matching Number/index.html"><img src="image/matching number.png" alt="Matching number"></a>
-</div>
-
-<div class="divclass" data-title="តម្លៃលរខតាមខ្ទង់ម៉ឺន">
-<a href="./10000 place value/index.html"><img src="image/10000.png" alt="10000"></a>
-</div>
-
-<div class="divclass" data-title="បណ្ណលេខ">
-<a href="./Number card/index.html"><img src="image/number.png" alt="Number"></a>
-</div>
-
-<div class="divclass" data-title="បណ្ណពាក្យ">
-<a href="./Words card/index.html"><img src="image/word.png" alt="Word"></a>
-</div>
-
-<div class="divclass" data-title="ធរណីមាត្រ">
-<a href="./Geometry/index.html"><img src="image/geometry.png" alt="Geometry"></a>
-</div>
-
-<div class="divclass" data-title="ប្រភាគរូបធរណីមាត្រ">
-<a href="./New Fraction/Shape fraction.html"><img src="image/fraction.png" alt="Fraction"></a>
-</div>
-
-<div class="divclass" data-title="ពីរចំនួនបន្សំគ្នា ឬបំបែកចំនួន">
-<a href="./combination/index.html"><img src="image/combination.png" alt="Combination"></a>
-</div>
-
-<div class="divclass" data-title="ក្រដាសប្រាក់">
-<a href="./Currency/index.html"><img src="image/combination.png" alt="Combination"></a>
-</div>
-
-<div class="divclass" data-title="បន្ទាត់លេខពីងពាង">
-<a href="./Spider/spider.html"><img src="image/combination.png" alt="spider"></a>
-</div>
-
-<div class="divclass" data-title="សៀវភៅធំ">
-<a href="./Big book/index.html"><img src="image/combination.png" alt="Combination"></a>
-</div>
-
-<div class="divclass" data-title="បណ្ណព្យញ្ជានៈ">
-<a href="./Consonant flash cards/index.html"><img src="image/combination.png" alt="Combination"></a>
-</div>
-
-<div class="divclass" data-title="សាកល្បង">
-<a href="./Working test/index.html"><img src="image/combination.png" alt="working test"></a>
-</div>
-
-<div class="divclass" data-title="សាកល្បង2">
-<a href="./Working test2/index.html"><img src="image/combination.png" alt="working test2"></a>
-</div>
-
- <div class="divclass" data-title="ចំណតឡានក្រុង">
-<a href="./Bus Stop/index.html"><img src="image/combination.png" alt="Bus Stop"></a>
-</div>
-
- <div class="divclass" data-title="ចំនួនទ្វេដង">
-<a href="./Double/index.html"><img src="image/combination.png" alt="Bus Stop"></a>
-</div>
-
-
- <div class="divclass" data-title="ចំណុះ">
-<a href="./Volume/index.html"><img src="image/combination.png" alt="Volume"></a>
-</div>
-
-<div class="divclass" data-title="ផ្គូផ្គងចំនួននឹងលេខ">
-<a href="./DotsNumbers/index.html"><img src="image/combination.png" alt="Volume"></a>
-</div>
-<div class="divclass" data-title="បំបែកលេខ">
-<a href="./Split/index.html"><img src="image/combination.png" alt="Split"></a>
-</div>
-   
-</div>
-</div>
+<main class="wrap">
+  <section class="event" id="event" hidden></section>
+  <ul class="grid" id="grid"></ul>
 </main>
 
-<!-- =========================
-      FOOTER
-========================= -->
-<footer class="container mt-5">
-<div class="copyright text-center">
-<p class="font-khmer"><strong>ផលិតដោយ ផាន់ សុភេន © <span id="year"></span></strong></p>
-</div>
-</footer>
+<footer><strong>ផលិតដោយ ផាន់ សុភេន © <span id="year"></span></strong></footer>
 
-<!-- =========================
-      JAVASCRIPT
-========================= -->
 <script>
-/* =========================
-   YEAR
-========================= */
-document.getElementById("year").innerHTML = new Date().getFullYear();
+/* ===== CELEBRATIONS: edit here =====
+   from/to: "MM-DD" repeats every year, "YYYY-MM-DD" is for one year only.
+   Optional picture: add img:"image/your-banner.png"                      */
+const EVENTS = [
+  {id:"xmas",    from:"12-20", to:"12-27", icon:"🎄", text:"រីករាយបុណ្យណូអែល", color:"linear-gradient(135deg,#0f5c3f,#a5242b)"},
+  {id:"newyear", from:"12-28", to:"01-03", icon:"🎆", text:"រីករាយឆ្នាំថ្មីសកល", color:"linear-gradient(135deg,#1c2451,#6a3fb5)"},
+  {id:"khmer",   from:"04-10", to:"04-16", icon:"🌸", text:"រីករាយបុណ្យចូលឆ្នាំថ្មីប្រពៃណីខ្មែរ", color:"linear-gradient(135deg,#b4531a,#a5246a)"},
+  {id:"children",from:"06-01", to:"06-01", icon:"🎈", text:"រីករាយទិវាកុមារអន្តរជាតិ", color:"linear-gradient(135deg,#1565a8,#0f7a6c)"},
+  {id:"teacher", from:"10-05", to:"10-05", icon:"📚", text:"រីករាយទិវាគ្រូបង្រៀន", color:"linear-gradient(135deg,#2f4bbd,#1c2451)"},
+  /* Lunar dates change every year: update these */
+  {id:"pchum",   from:"2027-09-29", to:"2027-10-01", icon:"🪷", text:"រីករាយបុណ្យភ្ជុំបិណ្ឌ", color:"linear-gradient(135deg,#8a5a00,#5a2d0c)"},
+  {id:"water",   from:"2027-11-12", to:"2027-11-14", icon:"🚣", text:"រីករាយព្រះរាជពិធីបុណ្យអុំទូក", color:"linear-gradient(135deg,#0b4f7a,#1c2451)"}
+];
 
-/* =========================
-   CARD ANIMATION
-========================= */
-const cards = document.querySelectorAll(".divclass");
-window.addEventListener("load",()=>{
-    cards.forEach((card,index)=>{
-        card.style.opacity="0";
-        card.style.transform="translateY(30px)";
-        setTimeout(()=>{
-            card.style.transition="all 0.5s ease";
-            card.style.opacity="1";
-            card.style.transform="translateY(0)";
-        },index*70);
-    });
+/* ===== LESSONS: title, link, image ===== */
+const C = "combination.png";
+const ITEMS = [
+["តារាងការេ១០០","100chart/100chart.html","100.jpg"],
+["តម្លៃលេខតាមខ្ទង់ ដល់១០០","Dice/dice.html","placevalue2.jpg"],
+["ការបូកចំនួនដដែលៗ វិធីគុណ","dots array/dotschart.html","dot.jpg"],
+["ពង្រាយចំនួន","Expanded form/expanded.html","exp.png"],
+["គោល៥ និង១០","Five and Ten frames/five.html","5frame.png"],
+["ប្រភាគ","Fraction/Index.html","fraction.png"],
+["វិធីបូក គុណមានលក្ខណៈត្រឡប់","New Counters/Counters.html","add.png"],
+["បន្ទាត់លេខ","Numberline/numberline.html","numberline.png"],
+["ប្រៀបធៀបចំនួន","placevaluechart/placevaluechart.html","3.png"],
+["នាឡិកា","Time/time.html","clock.png"],
+["ចាប់ក្រុម គុណ ចែក","scale/scale.html","Group.png"],
+["រង្វាស់ប្រវែង","patterning/pattern.html","measure.png"],
+["រៀបលេខតាមលំដាប់","ordernumber/index.html","order.png"],
+["ដើមឈើគណិតវិទ្យា","Tree/index.html","tree.png"],
+["តារាងតម្លៃលេខតាមខ្ទង់","Test/index.html","writing.png"],
+["ជញ្ជីងថ្លឹងទម្ងន់","Weight Scale/Index.html","scale.png"],
+["ផ្គូផ្គងចំនួន","Matching Number/index.html","matching number.png"],
+["តម្លៃលេខតាមខ្ទង់ម៉ឺន","10000 place value/index.html","10000.png"],
+["បណ្ណលេខ","Number card/index.html","number.png"],
+["បណ្ណពាក្យ","Words card/index.html","word.png"],
+["ធរណីមាត្រ","Geometry/index.html","geometry.png"],
+["ប្រភាគរូបធរណីមាត្រ","New Fraction/Shape fraction.html","fraction.png"],
+["ពីរចំនួនបន្សំគ្នា ឬបំបែកចំនួន","combination/index.html",C],
+["ក្រដាសប្រាក់","Currency/index.html",C],
+["បន្ទាត់លេខពីងពាង","Spider/spider.html",C],
+["សៀវភៅធំ","Big book/index.html",C],
+["បណ្ណព្យញ្ជនៈ","Consonant flash cards/index.html",C],
+["សាកល្បង","Working test/index.html",C],
+["សាកល្បង2","Working test2/index.html",C],
+["ចំណតឡានក្រុង","Bus Stop/index.html",C],
+["ចំនួនទ្វេដង","Double/index.html",C],
+["ចំណុះ","Volume/index.html",C],
+["ផ្គូផ្គងចំនួននឹងលេខ","DotsNumbers/index.html",C],
+["បំបែកលេខ","Split/index.html",C]
+];
+
+document.getElementById("grid").innerHTML = ITEMS.map(([title, url, img]) =>
+  `<li><a href="./${url}"><img src="image/${img}" alt="" loading="lazy"><b>${title}</b></a></li>`
+).join("");
+
+const now = new Date();
+document.getElementById("year").textContent = now.getFullYear();
+
+const two = n => String(n).padStart(2, "0");
+const md = two(now.getMonth() + 1) + "-" + two(now.getDate());
+const full = now.getFullYear() + "-" + md;
+const preview = new URLSearchParams(location.search).get("event");
+
+const ev = EVENTS.find(e => {
+  if (preview) return e.id === preview;
+  const d = e.from.length > 5 ? full : md;
+  return e.from <= e.to ? d >= e.from && d <= e.to : d >= e.from || d <= e.to;
 });
 
-/* =========================
-   TOUCH EFFECT
-========================= */
-cards.forEach(card=>{
-    card.addEventListener("pointerdown",()=>{
-        card.style.transform="scale(0.95)";
-    });
-    card.addEventListener("pointerup",()=>{
-        card.style.transform="";
-    });
-    card.addEventListener("pointerleave",()=>{
-        card.style.transform="";
-    });
-});
+if (ev) {
+  const box = document.getElementById("event");
+  const art = ev.img ? `<img src="${ev.img}" alt="">` : `<span aria-hidden="true">${ev.icon}</span>`;
+  box.style.setProperty("--c", ev.color);
+  box.innerHTML = `${art}<h2>${ev.text}</h2>`;
+  box.hidden = false;
+}
 </script>
-
 </body>
 </html>
