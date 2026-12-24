@@ -27,10 +27,12 @@ body{background:var(--page);font-family:"Comic Sans MS","Marker Felt",system-ui,
 canvas{width:100%;height:100%;display:block;touch-action:none}
 .jumps{position:absolute;left:calc(56% + 46px);top:0;bottom:0;width:calc(44% - 46px);height:100%;overflow:visible;pointer-events:none}
 .msg{min-height:28px;text-align:center;font-size:20px;font-weight:700}
-.btns{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+.btns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 button{font:inherit;font-weight:700;font-size:15px;padding:12px 4px;border:3px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer}
 button:active{transform:scale(.96)}
 button{background:linear-gradient(135deg,#7c5cff,#18a0d8);color:#fff;border:0;box-shadow:0 4px 12px #0003;font-size:clamp(14px,3.6vw,17px)}
+.home{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.5;text-decoration:none;font-weight:700;font-size:clamp(14px,3.6vw,17px);padding:4px 2px;border-radius:12px;background:linear-gradient(135deg,#f2b632,#f08a1d);color:#1e2340;box-shadow:0 4px 12px #0003}
+.home:active{transform:scale(.98)}
 .pad{border-radius:14px;box-shadow:inset 0 2px 6px #0002}
 .pad canvas{border-radius:10px}
 .strip{border-radius:10px 10px 0 0;background:linear-gradient(180deg,#5ec2ff,#2a8fe0)}
@@ -53,10 +55,11 @@ button{background:linear-gradient(135deg,#7c5cff,#18a0d8);color:#fff;border:0;bo
     <div class="pad big"><canvas></canvas></div>
   </div>
   <div class="btns">
-    <button id="up">Climb +</button>
-    <button id="down">Climb &minus;</button>
-    <button id="clear">Erase all</button>
-    <button id="reset">Spider 0</button>
+    <button id="up">ឡើង +</button>
+    <button id="down">ចុះ-</button>
+    <button id="clear">លុប</button>
+    <button id="reset">ពីងពាងចុះក្រោម</button>
+    <a class="home" href="../index.html">🏡 ទំព័រដើម</a>
   </div>
 </div>
 <script>
