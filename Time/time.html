@@ -1,949 +1,192 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
-
-<meta name="viewport"
-
-content="width=device-width,initial-scale=1.0,user-scalable=no">
-
-<title>Real Teaching Clock Fixed</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teaching Clock</title>
 <style>
-
-*{
-
-margin:0;
-
-padding:0;
-
-box-sizing:border-box;
-
-touch-action:none;
-
-}
-
-body{
-
-overflow:hidden;
-
-background:#f2f2f2;
-
-font-family:Segoe UI,Arial,sans-serif;
-
-}
-
-canvas{
-
-position:absolute;
-
-top:0;
-
-left:0;
-
-}
-
-#drawCanvas{z-index:1;}
-
-#clockCanvas{z-index:2;}
-
-#toolbar{
-
-position:fixed;
-
-top:16px;
-
-left:16px;
-
-z-index:100;
-
-display:flex;
-
-gap:12px;
-
-background:rgba(255,255,255,.92);
-
-padding:8px 16px;
-
-border-radius:60px;
-
-box-shadow:
-
-0 4px 12px rgba(0,0,0,.15);
-
-}
-
-button{
-
-border:none;
-
-border-radius:40px;
-
-padding:8px 18px;
-
-font-size:1rem;
-
-font-weight:600;
-
-}
-
-#modeBtn{
-
-background:#2c3e66;
-
-color:white;
-
-}
-
-#clearBtn{
-
-background:#e67e22;
-
-color:white;
-
-}
-
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;background:#eef1f9;font-family:"Segoe UI",system-ui,sans-serif}
+#stage{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#clock{touch-action:none;cursor:crosshair}
+#draw{pointer-events:none}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(560px,100% - 24px);margin:8px auto;margin-bottom:max(12px,env(safe-area-inset-bottom));padding:8px;background:#1c2451;border-radius:22px;box-shadow:0 8px 24px #1c245133}
+nav button,nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;border:0;border-radius:15px;background:transparent;color:#fff;font-family:inherit;font-size:.85rem;font-weight:600;text-decoration:none;cursor:pointer}
+nav span{font-size:1.35rem}
+nav button:hover,nav a:hover{background:#ffffff1f}
+nav [aria-pressed="true"]{background:#f2b632;color:#1c2451}
+nav :focus-visible{outline:3px solid #f2b632;outline-offset:2px}
 </style>
-
 </head>
-
 <body>
 
-<div id="toolbar">
-
-<button id="modeBtn">✏️ Draw</button>
-
-<button id="clearBtn">🧹 Clear Canvas</button>
-<a href="../index.html">🏡 Home</a>
+<div id="stage">
+  <canvas id="clock"></canvas>
+  <canvas id="draw"></canvas>
 </div>
 
-<canvas id="drawCanvas"></canvas>
-
-<canvas id="clockCanvas"></canvas>
+<nav>
+  <button id="pen" aria-pressed="true"><span>✏️</span>Draw</button>
+  <button id="eraser" aria-pressed="false"><span>🧽</span>Eraser</button>
+  <button id="clear"><span>🧹</span>Clear</button>
+  <a href="../index.html"><span>🏡</span>Home</a>
+</nav>
 
 <script>
+const $ = id => document.getElementById(id);
+const stage = $("stage"), clock = $("clock"), draw = $("draw");
+const ctx = clock.getContext("2d"), dctx = draw.getContext("2d");
 
-(function(){
+let w, h, cx, cy, R;
+let total = 180;            // minutes after 12:00
+let erasing = false, active = null, dragging = null, stroke = null;
+const strokes = [];         // saved so drawings survive screen rotation
+const tips = {};
 
-const clockCanvas =
+function resize() {
+  w = stage.clientWidth;
+  h = stage.clientHeight;
+  const dpr = window.devicePixelRatio || 1;
+  for (const c of [clock, draw]) {
+    c.width = w * dpr;
+    c.height = h * dpr;
+    c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  cx = w / 2;
+  cy = h / 2;
+  R = Math.max(Math.min(w, h) * 0.45, 60);
+  drawClock();
+  dctx.clearRect(0, 0, w, h);
+  strokes.forEach(s => paint(s, 0));
+}
 
-document.getElementById(
-
-"clockCanvas"
-
-);
-
-const drawCanvas =
-
-document.getElementById(
-
-"drawCanvas"
-
-);
-
-const ctx =
-
-clockCanvas.getContext("2d");
-
-const dctx =
-
-drawCanvas.getContext("2d");
-
-let cx,cy,radius;
-
-let mode="draw";
-
-let drawing=false;
-
-let dragging=null;
-
-let activePointerId=null;
-
-let pendingHandle=null;
-
-const HANDLE_HIT_RADIUS=22;
-
-const DRAG_THRESHOLD=8;
-
-let pointerStart={
-
-x:0,
-
-y:0
-
+const point = (deg, len) => {
+  const a = (deg - 90) * Math.PI / 180;
+  return [cx + Math.cos(a) * len, cy + Math.sin(a) * len];
 };
 
-let hours=3.0;
+function circle(x, y, r, color) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
 
-let minutes=0;
+function line(a, b, width, color) {
+  ctx.beginPath();
+  ctx.moveTo(...a);
+  ctx.lineTo(...b);
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = color;
+  ctx.stroke();
+}
 
-let prevMinute=
+function drawClock() {
+  ctx.clearRect(0, 0, w, h);
 
-minutes;
+  ctx.shadowColor = "#1c245140";
+  ctx.shadowBlur = R * 0.12;
+  ctx.shadowOffsetY = R * 0.04;
+  circle(cx, cy, R, "#1c2451");
+  ctx.shadowColor = "transparent";
+  circle(cx, cy, R * 0.95, "#fff");
 
-const hourTip={
+  for (let i = 0; i < 60; i++) {
+    const big = i % 5 === 0;
+    line(point(i * 6, R * (big ? 0.85 : 0.88)), point(i * 6, R * 0.91),
+      R * (big ? 0.014 : 0.006), big ? "#1c2451" : "#9aa3c0");
+  }
 
-x:0,
+  ctx.fillStyle = "#1c2451";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `700 ${R * 0.13}px "Segoe UI", sans-serif`;
+  for (let i = 1; i <= 12; i++) ctx.fillText(i, ...point(i * 30, R * 0.72));
 
-y:0
+  hand("hour", total / 2, R * 0.46, R * 0.05, "#d0453a");
+  hand("minute", total * 6, R * 0.82, R * 0.032, "#2f6fd0");
+  circle(cx, cy, R * 0.06, "#1c2451");
+  circle(cx, cy, R * 0.022, "#f2b632");
+}
 
+function hand(name, deg, len, width, color) {
+  const tip = point(deg, len);
+  tips[name] = tip;
+  line([cx, cy], tip, width, color);
+  circle(...tip, width * 0.9, color);
+}
+
+/* Paint a stroke from point number "start" onward */
+function paint(s, start) {
+  dctx.globalCompositeOperation = s.erase ? "destination-out" : "source-over";
+  dctx.lineWidth = s.erase ? 30 : 4;
+  dctx.strokeStyle = "#16803c";
+  dctx.lineCap = dctx.lineJoin = "round";
+  dctx.beginPath();
+  s.pts.slice(Math.max(start - 1, 0)).forEach(([x, y], i) => {
+    const px = cx + x * R, py = cy + y * R;
+    if (i === 0) dctx.moveTo(px, py);
+    dctx.lineTo(px, py);
+  });
+  dctx.stroke();
+}
+
+const relative = e => [(e.offsetX - cx) / R, (e.offsetY - cy) / R];
+
+clock.addEventListener("pointerdown", e => {
+  if (active !== null) return;
+  active = e.pointerId;
+  clock.setPointerCapture(active);
+  const dist = n => Math.hypot(e.offsetX - tips[n][0], e.offsetY - tips[n][1]);
+  const near = dist("hour") < dist("minute") ? "hour" : "minute";
+  if (dist(near) < Math.max(28, R * 0.09)) {
+    dragging = near;
+  } else {
+    stroke = { erase: erasing, pts: [relative(e)] };
+    strokes.push(stroke);
+    paint(stroke, 0);
+  }
+});
+
+clock.addEventListener("pointermove", e => {
+  if (e.pointerId !== active) return;
+  if (dragging) {
+    const deg = (Math.atan2(e.offsetY - cy, e.offsetX - cx) * 180 / Math.PI + 450) % 360;
+    const cycle = dragging === "minute" ? 60 : 720;   // minutes per full turn
+    const target = Math.round(deg / 360 * cycle);
+    const delta = ((target - total % cycle + cycle * 1.5) % cycle) - cycle / 2;
+    total = (total + delta + 720) % 720;
+    drawClock();
+  } else if (stroke) {
+    stroke.pts.push(relative(e));
+    paint(stroke, stroke.pts.length - 1);
+  }
+});
+
+function end(e) {
+  if (e.pointerId !== active) return;
+  active = dragging = stroke = null;
+}
+clock.addEventListener("pointerup", end);
+clock.addEventListener("pointercancel", end);
+
+function setEraser(on) {
+  erasing = on;
+  $("pen").setAttribute("aria-pressed", !on);
+  $("eraser").setAttribute("aria-pressed", on);
+}
+$("pen").onclick = () => setEraser(false);
+$("eraser").onclick = () => setEraser(true);
+$("clear").onclick = () => {
+  strokes.length = 0;
+  stroke = null;
+  dctx.clearRect(0, 0, w, h);
 };
 
-const minuteTip={
-
-x:0,
-
-y:0
-
-};
-
-function resize(){
-
-const w=
-
-window.innerWidth;
-
-const h=
-
-window.innerHeight;
-
-clockCanvas.width=w;
-
-clockCanvas.height=h;
-
-drawCanvas.width=w;
-
-drawCanvas.height=h;
-
-cx=w/2;
-
-cy=h/2;
-
-radius=
-
-Math.min(w,h)/3.2;
-
-if(radius<80)
-
-radius=80;
-
-drawClock();
-
-}
-
-function drawClock(){
-
-ctx.clearRect(
-
-0,0,
-
-clockCanvas.width,
-
-clockCanvas.height
-
-);
-
-ctx.beginPath();
-
-ctx.arc(
-
-cx,
-
-cy,
-
-radius,
-
-0,
-
-Math.PI*2
-
-);
-
-ctx.fillStyle="white";
-
-ctx.fill();
-
-ctx.lineWidth=4;
-
-ctx.strokeStyle=
-
-"#1e2a3a";
-
-ctx.stroke();
-
-ctx.fillStyle="#111";
-
-ctx.textAlign="center";
-
-ctx.textBaseline=
-
-"middle";
-
-ctx.font=
-
-`bold ${
-
-Math.max(
-
-18,
-
-Math.floor(
-
-radius*.12
-
-))
-
-}px Segoe UI`;
-
-for(
-
-let i=1;
-
-i<=12;
-
-i++
-
-){
-
-const a=
-
-((i*30)-90)
-
-*Math.PI/180;
-
-const r=
-
-radius*.8;
-
-ctx.fillText(
-
-i,
-
-cx+
-
-Math.cos(a)*r,
-
-cy+
-
-Math.sin(a)*r
-
-);
-
-}
-
-const minuteAngle=
-
-(minutes*6)-90;
-
-const hourAngle=
-
-((hours%12)
-
-*30)-90;
-
-drawHand(
-
-hourAngle,
-
-radius*.48,
-
-9,
-
-"#C44536",
-
-hourTip
-
-);
-
-drawHand(
-
-minuteAngle,
-
-radius*.72,
-
-6,
-
-"#2C5282",
-
-minuteTip
-
-);
-
-ctx.beginPath();
-
-ctx.arc(
-
-cx,
-
-cy,
-
-12,
-
-0,
-
-Math.PI*2
-
-);
-
-ctx.fillStyle=
-
-"#1E2F3E";
-
-ctx.fill();
-
-}
-
-function drawHand(
-
-angleDeg,
-
-length,
-
-width,
-
-color,
-
-store
-
-){
-
-const rad=
-
-angleDeg*
-
-Math.PI/180;
-
-const x=
-
-cx+
-
-Math.cos(rad)
-
-*length;
-
-const y=
-
-cy+
-
-Math.sin(rad)
-
-*length;
-
-store.x=x;
-
-store.y=y;
-
-ctx.beginPath();
-
-ctx.moveTo(
-
-cx,
-
-cy
-
-);
-
-ctx.lineTo(
-
-x,
-
-y
-
-);
-
-ctx.lineWidth=
-
-width;
-
-ctx.strokeStyle=
-
-color;
-
-ctx.stroke();
-
-ctx.beginPath();
-
-ctx.arc(
-
-x,
-
-y,
-
-width*.7,
-
-0,
-
-Math.PI*2
-
-);
-
-ctx.fillStyle=
-
-color;
-
-ctx.fill();
-
-}
-
-function distance(
-
-x1,y1,x2,y2
-
-){
-
-return Math.hypot(
-
-x1-x2,
-
-y1-y2
-
-);
-
-}
-
-function handlePointerDown(e){
-
-activePointerId=
-
-e.pointerId;
-
-pointerStart.x=
-
-e.clientX;
-
-pointerStart.y=
-
-e.clientY;
-
-if(
-
-distance(
-
-e.clientX,
-
-e.clientY,
-
-hourTip.x,
-
-hourTip.y
-
-)
-
-<HANDLE_HIT_RADIUS
-
-){
-
-pendingHandle=
-
-"hour";
-
-clockCanvas
-
-.setPointerCapture(
-
-e.pointerId
-
-);
-
-return;
-
-}
-
-if(
-
-distance(
-
-e.clientX,
-
-e.clientY,
-
-minuteTip.x,
-
-minuteTip.y
-
-)
-
-<HANDLE_HIT_RADIUS
-
-){
-
-pendingHandle=
-
-"minute";
-
-clockCanvas
-
-.setPointerCapture(
-
-e.pointerId
-
-);
-
-return;
-
-}
-
-drawing=true;
-
-setupDrawingContext();
-
-dctx.beginPath();
-
-dctx.moveTo(
-
-e.clientX,
-
-e.clientY
-
-);
-
-}
-
-function handlePointerMove(e){
-
-if(
-
-e.pointerId
-
-!==activePointerId
-
-)return;
-
-const moveDist=
-
-distance(
-
-e.clientX,
-
-e.clientY,
-
-pointerStart.x,
-
-pointerStart.y
-
-);
-
-if(
-
-!dragging &&
-
-pendingHandle &&
-
-moveDist>
-
-DRAG_THRESHOLD
-
-){
-
-dragging=
-
-pendingHandle;
-
-pendingHandle=
-
-null;
-
-}
-
-if(dragging){
-
-let dx=
-
-e.clientX-cx;
-
-let dy=
-
-e.clientY-cy;
-
-let angle=
-
-(
-
-Math.atan2(
-
-dy,
-
-dx
-
-)
-
-*180/Math.PI
-
-+450
-
-)%360;
-
-if(
-
-dragging==="minute"
-
-){
-
-let newMinutes=
-
-Math.round(
-
-angle/6
-
-)%60;
-
-/* shortest path */
-
-let delta=
-
-newMinutes-
-
-prevMinute;
-
-if(delta>30)
-
-delta-=60;
-
-if(delta<-30)
-
-delta+=60;
-
-/* move hour smoothly */
-
-hours +=
-
-delta/60;
-
-minutes=
-
-newMinutes;
-
-prevMinute=
-
-newMinutes;
-
-}
-
-else{
-
-let newHour=
-
-angle/30;
-
-let diff=
-
-newHour-hours;
-
-if(diff>6)
-
-newHour-=12;
-
-if(diff<-6)
-
-newHour+=12;
-
-hours=
-
-newHour;
-
-}
-
-drawClock();
-
-return;
-
-}
-
-if(drawing){
-
-setupDrawingContext();
-
-dctx.lineTo(
-
-e.clientX,
-
-e.clientY
-
-);
-
-dctx.stroke();
-
-dctx.beginPath();
-
-dctx.moveTo(
-
-e.clientX,
-
-e.clientY
-
-);
-
-}
-
-}
-
-function handlePointerUp(e){
-
-if(
-
-e.pointerId
-
-!==activePointerId
-
-)return;
-
-dragging=null;
-
-pendingHandle=null;
-
-activePointerId=null;
-
-drawing=false;
-
-dctx.globalCompositeOperation=
-
-"source-over";
-
-if(
-
-clockCanvas.hasPointerCapture(
-
-e.pointerId
-
-)
-
-){
-
-clockCanvas.releasePointerCapture(
-
-e.pointerId
-
-);
-
-}
-
-}
-
-function setupDrawingContext(){
-
-if(mode==="draw"){
-
-dctx.globalCompositeOperation=
-
-"source-over";
-
-dctx.lineWidth=4;
-
-dctx.strokeStyle=
-
-"#1E2A3E";
-
-}else{
-
-dctx.globalCompositeOperation=
-
-"destination-out";
-
-dctx.lineWidth=28;
-
-}
-
-dctx.lineCap=
-
-"round";
-
-dctx.lineJoin=
-
-"round";
-
-}
-
-function clearCanvas(){
-
-dctx.clearRect(
-
-0,
-
-0,
-
-drawCanvas.width,
-
-drawCanvas.height
-
-);
-
-}
-
-modeBtn.onclick=()=>{
-
-if(mode==="draw"){
-
-mode="erase";
-
-modeBtn.textContent=
-
-"🧽 Eraser";
-
-}else{
-
-mode="draw";
-
-modeBtn.textContent=
-
-"✏️ Draw";
-
-}
-
-};
-
-clearBtn.onclick=
-
-clearCanvas;
-
-clockCanvas.addEventListener(
-
-"pointerdown",
-
-handlePointerDown
-
-);
-
-clockCanvas.addEventListener(
-
-"pointermove",
-
-handlePointerMove
-
-);
-
-clockCanvas.addEventListener(
-
-"pointerup",
-
-handlePointerUp
-
-);
-
-clockCanvas.addEventListener(
-
-"pointercancel",
-
-handlePointerUp
-
-);
-
-window.addEventListener(
-
-"resize",
-
-resize
-
-);
-
-resize();
-
-})();
-
+new ResizeObserver(resize).observe(stage);
 </script>
-
 </body>
-
 </html>
