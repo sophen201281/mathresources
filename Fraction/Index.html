@@ -1,3 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fraction pictures</title>
+<meta name="claude:search" content="A hands-on fractions activity for children. Drag copies of an apple, a pizza or a watermelon onto a drawing canvas, touch one, then choose how many equal parts to cut it into. Tap parts to pick them, drag them apart, or switch on the pen to draw.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f3efe6;--panel:#fffdf8;--ink:#25211b;--muted:#6a6256;--line:#d9d1c1;--accent:#1f6f5c;--accent-ink:#ffffff;--hot:#d9482b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1814;--panel:#26231e;--ink:#f2ece0;--muted:#b2a995;--line:#463f34;--accent:#5fcfb2;--accent-ink:#10231d;--hot:#ff7a5c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1814;--panel:#26231e;--ink:#f2ece0;--muted:#b2a995;--line:#463f34;--accent:#5fcfb2;--accent-ink:#10231d;--hot:#ff7a5c;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2","Trebuchet MS","Khmer OS","Khmer Sangam MN","Noto Sans Khmer",system-ui,sans-serif;display:flex;justify-content:center;
+  padding:14px max(14px,env(safe-area-inset-right,0px)) 14px max(14px,env(safe-area-inset-left,0px))}
+main{width:100%;min-width:0;max-width:680px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+h1{font-size:clamp(1.3rem,2.4vw,1.9rem);margin:0;min-width:0}
+.homeBtn{flex:none;font:inherit;font-weight:700;min-height:44px;padding:0 14px;border:2px solid var(--accent);border-radius:12px;background:var(--panel);color:var(--accent);cursor:pointer;white-space:nowrap;touch-action:manipulation}
+.sub{margin:0 0 10px;color:var(--muted);font-size:.95rem}
+.tray{display:flex;gap:10px;justify-content:space-between;margin-bottom:10px}
+.pick{flex:1;min-width:0;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:6px 4px 4px;cursor:grab;touch-action:none;color:var(--ink);font:inherit;font-size:clamp(.8rem,3.8vw,1rem);font-weight:700;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none}
+.pick canvas{width:100%;max-width:80px;height:auto;aspect-ratio:1/1;pointer-events:none}
+.pick:focus-visible,.btn:focus-visible,.chip:focus-visible,.homeBtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.stage{position:relative;width:100%;height:clamp(300px,58vh,720px);height:clamp(300px,58dvh,720px);margin:0 auto;background:#fffdf8;border:3px dashed #cfc5ae;border-radius:24px;overflow:hidden}
+.stage.over{border-color:var(--accent);background:#f2fbf7}
+.stage.has{border-style:solid;border-color:var(--line)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#6a6256;font-weight:700;font-size:1.15rem;padding:30px;pointer-events:none}
+.hint.off{display:none}
+.ghost{position:fixed;z-index:50;pointer-events:none;width:96px;height:96px;margin:-48px 0 0 -48px;filter:drop-shadow(0 8px 8px rgba(0,0,0,.25));transform:scale(1.15)}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px 12px;margin-top:10px}
+.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lbl{font-weight:700;margin-right:auto}
+.btn,.chip{font:inherit;font-weight:700;border:2px solid var(--accent);background:transparent;color:var(--accent);border-radius:12px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.on,.chip.on{background:var(--accent);color:var(--accent-ink)}
+.step{font-size:1.4rem;line-height:1;padding:0}
+.count{min-width:2ch;text-align:center;font-size:1.5rem;font-weight:800}
+.chips{display:flex;gap:6px;margin-top:8px}
+.chip{flex:1;min-width:0;padding:0}
+.info{margin:10px 2px 0;min-height:2.8em;font-size:1.05rem}
+.sw{flex:none;width:40px;height:40px;border-radius:50%;border:3px solid var(--line);padding:0;cursor:pointer}
+.sw.on{border-color:var(--ink)}
+.sw:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
+.layout{display:block}
+.left,.right{min-width:0}
+@media (max-width:420px){body{padding-top:10px;padding-bottom:10px}.tray{gap:6px}.panel{padding:8px}.actions{width:100%;gap:5px}.actions button{flex:1 0 auto;padding:0 5px;font-size:clamp(.8rem,3.9vw,1rem)}}
+@media (min-width:600px) and (orientation:portrait){main{max-width:820px}.pick canvas{max-width:96px}.info{font-size:1.2rem}}
+@media (min-width:860px),(orientation:landscape) and (min-width:560px){
+  main{max-width:1320px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,360px);gap:clamp(10px,2vw,22px);align-items:start}
+  .stage{height:clamp(300px,calc(100vh - 230px),900px);height:clamp(300px,calc(100dvh - 230px),900px)}
+  .right>.panel:first-child{margin-top:0}
+  .pick canvas{max-width:96px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  body{padding-top:8px;padding-bottom:8px}
+  .sub{display:none}
+  h1{font-size:1.15rem}
+  .tray{margin-bottom:6px;gap:6px}
+  .pick{flex-direction:row;justify-content:center;gap:4px;padding:2px 4px;min-height:44px;font-size:.85rem}
+  .pick canvas{width:36px;max-width:36px}
+  .stage{height:max(200px,calc(100vh - 126px));height:max(200px,calc(100dvh - 126px))}
+  .panel{padding:6px 8px;margin-top:6px}
+}
+@media (orientation:landscape) and (max-height:520px) and (max-width:700px){
+  .pick{flex-direction:column;gap:0;font-size:.65rem;padding:2px}
+  .stage{height:max(180px,calc(100vh - 135px));height:max(180px,calc(100dvh - 135px))}
+}
+.sub:empty{display:none}
+.info{overflow-wrap:anywhere;line-height:1.7}
+.info[hidden]{display:none}
+@media (max-width:599px) and (orientation:portrait){.stage{height:clamp(280px,50vh,560px);height:clamp(280px,50dvh,560px)}}
+@media (min-width:860px) and (min-height:521px),(orientation:landscape) and (min-width:560px) and (min-height:521px){
+  .stage{height:clamp(300px,calc(100vh - 200px),900px);height:clamp(300px,calc(100dvh - 200px),900px)}
+}
+/* all controls in two rows, under the canvas */
+main{max-width:900px}
+.layout{display:block}
+.stage{height:clamp(220px,calc(100vh - 332px),900px);height:clamp(220px,calc(100dvh - 332px),900px)}
+.right .panel{margin-top:8px;padding:6px}
+.right>.panel:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:clamp(2px,.8vw,8px)}
+.right>.panel:first-child .line,.right>.panel:first-child .chips{display:contents}
+.right .lbl{flex:0 0 100%;margin:0}
+.right>.panel:last-child .line,.right .actions{display:flex;flex-wrap:nowrap;align-items:center;gap:clamp(2px,.8vw,8px)}
+.right .actions{width:auto;flex:1;margin:0;justify-content:flex-end}
+.right .panel button{min-width:0;min-height:44px;padding:0 clamp(2px,1vw,12px);font-size:clamp(.72rem,3.2vw,1rem);white-space:nowrap}
+.right .panel .step{flex:1;font-size:1.3rem}
+.right .panel .chip{flex:1;padding:0}
+.right .count{flex:none;min-width:1.2em;font-size:1.3rem}
+.right .panel .sw{flex:none;width:clamp(26px,7.5vw,40px);height:clamp(26px,7.5vw,40px);min-height:0;padding:0}
+.right .actions button{flex:0 1 auto}
+.right #pen{flex:none}
+@media (max-width:360px){.right .panel{padding:6px 3px}.right .panel .actions button{font-size:.64rem;padding:0 1px}.right .panel button{font-size:.68rem;padding:0 2px}.right .panel .sw{width:24px;height:24px;padding:0}.right .panel .line,.right .panel .actions{gap:2px}}
+@media (min-width:700px){.right .lbl{flex:none;margin-right:8px}.stage{height:clamp(220px,calc(100vh - 338px),900px);height:clamp(220px,calc(100dvh - 338px),900px)}}
+@media (orientation:landscape) and (max-height:520px){
+  .left{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px}
+  .left .tray{flex-direction:column;margin:0;gap:4px}
+  .left .pick{flex:1;flex-direction:column;justify-content:center;gap:0;padding:1px;min-height:0;font-size:.65rem}
+  .left .pick canvas{width:30px;max-width:30px}
+  .stage{height:max(170px,calc(100vh - 182px));height:max(170px,calc(100dvh - 182px))}
+  .right .panel{margin-top:4px;padding:3px 6px}
+  .right .lbl{flex:none;margin-right:6px}
+}
+.right .actions{flex-wrap:wrap}
+#num{font:inherit;font-weight:800;font-size:1.3rem;width:5em;min-height:44px;text-align:center;border:2px solid var(--accent);border-radius:12px;background:var(--panel);color:var(--ink)}
+#num:disabled{opacity:.4}
+.tray{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pick{font-size:clamp(.68rem,3vw,.95rem)}
+.pick canvas{max-width:46px}
+@media (min-width:600px){.tray{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media (max-width:599px) and (orientation:portrait){.stage{height:max(280px,calc(100vh - 390px));height:max(280px,calc(100dvh - 390px))}}
+@media (orientation:landscape) and (max-height:520px){
+  .left{grid-template-columns:128px minmax(0,1fr)}
+  .left .tray{display:grid;grid-template-columns:1fr 1fr;align-content:start}
+  .left .pick{font-size:.6rem}
+  .left .pick canvas{width:26px}
+}
+</style>
+</head>
+<body>
+<main>
+  <p class="sub"></p>
+  <div class="layout"><div class="left">
+  <div class="tray" id="tray">
+    <button class="pick" data-type="apple" aria-label="Apple: drag onto the canvas"><canvas width="160" height="160"></canvas>Apple</button>
+    <button class="pick" data-type="pizza" aria-label="Pizza: drag onto the canvas"><canvas width="160" height="160"></canvas>Pizza</button>
+    <button class="pick" data-type="watermelon" aria-label="Watermelon: drag onto the canvas"><canvas width="160" height="160"></canvas>Watermelon</button>
+    <button class="pick" data-type="circle" aria-label="Circle: drag onto the canvas"><canvas width="160" height="160"></canvas>Circle</button>
+    <button class="pick" data-type="square" aria-label="Square: drag onto the canvas"><canvas width="160" height="160"></canvas>Square</button>
+    <button class="pick" data-type="rectangle" aria-label="Rectangle: drag onto the canvas"><canvas width="160" height="160"></canvas>Rectangle</button>
+    <button class="pick" data-type="triangle" aria-label="Triangle: drag onto the canvas"><canvas width="160" height="160"></canvas>Triangle</button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="base"></canvas>
+    <canvas id="ink"></canvas>
+    <div class="hint" id="hint"></div>
+  </div>
+  </div>
+  <div class="right">
+  <div class="panel">
+    <div class="line">
+      <span class="lbl">ចំណែកស្មើ</span>
+      <input id="num" type="number" inputmode="numeric" min="1" max="12" aria-label="Number of equal parts, 1 to 12" placeholder="1–12" disabled>
+      <button class="btn" id="apply" aria-label="Cut into this many parts" disabled>✓</button>
+      <button class="btn way" data-way="v" aria-label="Vertical cuts" title="Vertical">│</button>
+      <button class="btn way" data-way="h" aria-label="Horizontal cuts" title="Horizontal">─</button>
+      <button class="btn way" data-way="b" aria-label="Vertical and horizontal cuts" title="Both">┼</button>
+    </div>
+    <div class="line" style="margin-top:8px"><button class="btn" id="rejoin">ផ្គុំវិញ</button></div>
+  </div>
+  <div class="panel">
+    <div class="line">
+      <button class="btn" id="pen" aria-pressed="false">សរសេរ</button>
+      <button class="sw on" data-c="#d9482b" style="background:#d9482b" aria-label="Red pen"></button>
+      <button class="sw" data-c="#2457c5" style="background:#2457c5" aria-label="Blue pen"></button>
+      <button class="sw" data-c="#25211b" style="background:#25211b" aria-label="Black pen"></button>
+      <button class="btn" id="eraser" aria-pressed="false" aria-label="Eraser" title="Eraser">🧽</button>
+      <div class="actions">
+        <button class="btn" id="clearInk">លុប</button>
+        <button class="btn" id="reset">ចាប់ផ្តើម</button>
+        <button class="homeBtn" onclick="window.location.href='../index.html'">🏡 Home</button>
+      </div>
+    </div>
+  </div>
+  </div></div>
+</main>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};
@@ -80,7 +250,7 @@
 
   /* ---------- state ---------- */
   var stage=$('stage'),base=$('base'),ink=$('ink'),bc=base.getContext('2d'),ic=ink.getContext('2d');
-  var W=300,H=400,M=300,R=90,dpr=1,raf=0,inkRaf=0;
+  var W=300,H=400,M=300,R=90,dpr=1,raf=0;
   var way='v',items=[],act=null,MAX=6;
   var PER=650,GAP=90,SPREAD=500;
   var strokes=[],penOn=false,erasing=false,penColor='#d9482b';
@@ -255,17 +425,14 @@
   function loop(now){render(now);raf=items.some(function(o){return o.anim||o.dropAt})?requestAnimationFrame(loop):0}
   function kick(){if(!raf)raf=requestAnimationFrame(loop)}
   function draw(){render(performance.now())}
-  function queueInk(){if(!inkRaf)inkRaf=requestAnimationFrame(function(){inkRaf=0;renderInk()})}
   function renderInk(){
     ic.setTransform(dpr,0,0,dpr,0,0);ic.clearRect(0,0,W,H);
     ic.lineCap='round';ic.lineJoin='round';
     strokes.forEach(function(s){
       ic.globalCompositeOperation=s.erase?'destination-out':'source-over';
       ic.strokeStyle=s.c;ic.lineWidth=s.erase?Math.max(24,M*.07):Math.max(3,M*.012);ic.beginPath();
-      var p=s.p.map(function(q){return [W/2+q[0]*M,H/2+q[1]*M]}),n=p.length;
-      ic.moveTo(p[0][0],p[0][1]);
-      for(var i=1;i<n-1;i++)ic.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);
-      ic.lineTo(p[n-1][0]+(n===1?.1:0),p[n-1][1]);
+      s.p.forEach(function(q,i){var x=W/2+q[0]*M,y=H/2+q[1]*M;if(i)ic.lineTo(x,y);else ic.moveTo(x,y)});
+      if(s.p.length===1)ic.lineTo(W/2+s.p[0][0]*M+.1,H/2+s.p[0][1]*M);
       ic.stroke();
     });
   }
@@ -376,28 +543,14 @@
   ink.addEventListener('pointerdown',function(e){
     try{ink.setPointerCapture(e.pointerId)}catch(_){}
     var q=pos(e);
-    if(penOn||erasing){
-      if(drawing)return;
-      drawing={id:e.pointerId,c:penColor,erase:erasing,p:[inkPoint(q)]};
-      strokes.push(drawing);renderInk();return;
-    }
+    if(penOn||erasing){drawing={c:penColor,erase:erasing,p:[inkPoint(q)]};strokes.push(drawing);renderInk();return}
     var h=hit(q.x,q.y);
     if(!h){act=null;grab=null;draw();updateUI();return}
     grab={o:h.o,i:h.i,qx:q.x,qy:q.y,ox:h.o.sp[h.i].x,oy:h.o.sp[h.i].y,moved:false};
   });
   ink.addEventListener('pointermove',function(e){
     var q=pos(e);
-    if(drawing){
-      if(e.pointerId!==drawing.id)return;
-      var list=e.getCoalescedEvents?e.getCoalescedEvents():[];
-      if(!list.length)list=[e];
-      list.forEach(function(ev){
-        var a=drawing.p[drawing.p.length-1],b=inkPoint(pos(ev));
-        drawing.p.push([a[0]+(b[0]-a[0])*.5,a[1]+(b[1]-a[1])*.5]);
-      });
-      drawing.end=inkPoint(q);
-      queueInk();return;
-    }
+    if(drawing){drawing.p.push(inkPoint(q));renderInk();return}
     if(!grab||grab.o.anim)return;
     var o=grab.o,i=grab.i;
     var mx=q.x-grab.qx,my=q.y-grab.qy;
@@ -416,11 +569,7 @@
       draw();
     }
   });
-  ink.addEventListener('pointerup',function(e){
-    if(drawing){
-      if(e.pointerId!==drawing.id)return;
-      if(drawing.end){drawing.p.push(drawing.end);renderInk()}
-    }
+  ink.addEventListener('pointerup',function(){
     if(grab){
       if(!grab.moved){act=grab.o;if(act.cut)act.sel[grab.i]=!act.sel[grab.i]}
       else if(grab.o.cut)connect(grab.o,grab.i);
@@ -454,3 +603,5 @@
   resize();updateUI();
 })();
 </script>
+</body>
+</html>
